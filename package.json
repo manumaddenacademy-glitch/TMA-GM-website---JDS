@@ -1,0 +1,23 @@
+{
+  "name": "tma-chess-match-landing",
+  "version": "1.0.0",
+  "description": "TMA Chess Match - Pre-selling landing page for Madden Academy",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "build": "echo 'Production build ready'"
+  },
+  "keywords": [
+    "madden",
+    "chess-match",
+    "gaming",
+    "strategy",
+    "course"
+  ],
+  "author": "The Madden Academy",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/manumaddenacademy-glitch/tma-gm-website---jds"
+  }
+}
