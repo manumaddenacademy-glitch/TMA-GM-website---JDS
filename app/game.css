@@ -389,6 +389,113 @@ body {
     color: var(--text-dim); font-size: 0.88rem; line-height: 1.55;
 }
 
+/* ---------------- LESSON FLOW ---------------- */
+.lesson-header { text-align: center; margin-bottom: 1.2rem; }
+.lesson-loc {
+    letter-spacing: 0.18em; font-size: 0.78rem; color: var(--text-dim);
+    text-transform: uppercase; margin-bottom: 0.4rem;
+}
+#lesson-title { color: var(--gold); font-size: 1.6rem; }
+.lesson-steps {
+    display: flex; justify-content: center; gap: 0.5rem;
+    margin-top: 0.9rem; flex-wrap: wrap;
+}
+.lesson-step {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 20px; padding: 0.3rem 0.9rem;
+    font-size: 0.78rem; font-weight: 700; color: var(--text-dim);
+}
+.lesson-step.step-active { border-color: var(--gold); color: var(--gold); }
+.lesson-step.step-done { border-color: var(--green); color: var(--green); }
+.lesson-card {
+    max-width: 720px; margin: 0 auto;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.4rem 1.6rem;
+}
+.lesson-card h3 { color: var(--gold); margin-bottom: 0.9rem; }
+.lesson-list { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; }
+.lesson-list li {
+    background: var(--panel-2); border-left: 3px solid var(--gold);
+    border-radius: 0 10px 10px 0; padding: 0.75rem 1rem;
+    line-height: 1.55; font-size: 0.96rem;
+}
+.lesson-nav { display: flex; justify-content: space-between; gap: 0.8rem; margin-top: 1.2rem; flex-wrap: wrap; }
+.lesson-nav .btn-ghost { margin-top: 0; }
+.lesson-xp-note {
+    text-align: center; color: var(--text-dim); font-size: 0.85rem;
+    margin-top: 1rem; font-style: italic;
+}
+
+/* ---------------- CINEMATIC ---------------- */
+.cinema-screen {
+    min-height: calc(100vh - 60px);
+    display: none;
+    flex-direction: column; justify-content: flex-end; align-items: center;
+    position: relative; overflow: hidden;
+}
+.cinema-screen.active { display: flex; }
+.cinema-scenery {
+    position: absolute; top: 14%; left: 50%; transform: translateX(-50%);
+    font-size: clamp(2.6rem, 9vw, 4.6rem); letter-spacing: 0.4em;
+    opacity: 0.85; filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.8));
+    animation: sway 6s ease-in-out infinite;
+    white-space: nowrap;
+}
+@keyframes sway {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-10px); }
+}
+.cinema-box {
+    width: 100%; max-width: 720px;
+    background: rgba(10, 10, 15, 0.92);
+    border: 1px solid var(--gold); border-radius: 16px;
+    padding: 1.4rem 1.6rem; margin-bottom: 1.5rem;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+}
+.cinema-speaker {
+    color: var(--gold); font-weight: 800; letter-spacing: 0.25em;
+    font-size: 0.72rem; margin-bottom: 0.7rem;
+}
+.cinema-text {
+    min-height: 4.6em; line-height: 1.65; font-size: 1.05rem; color: #e8e8f0;
+}
+.cinema-controls { display: flex; gap: 0.7rem; margin-top: 1rem; align-items: center; }
+.cinema-controls .btn-ghost { margin-top: 0; }
+
+/* Per-act atmosphere — every act's cities look different (per the plan) */
+.act-theme-0 { background: radial-gradient(ellipse at 50% 0%, rgba(62, 207, 110, 0.13), transparent 55%), radial-gradient(ellipse at bottom, #0d1a10 0%, var(--bg) 70%); }
+.act-theme-1 { background: radial-gradient(ellipse at 50% 0%, rgba(63, 140, 255, 0.14), transparent 55%), radial-gradient(ellipse at bottom, #0c1220 0%, var(--bg) 70%); }
+.act-theme-2 { background: radial-gradient(ellipse at 50% 0%, rgba(165, 92, 255, 0.14), transparent 55%), radial-gradient(ellipse at bottom, #150e22 0%, var(--bg) 70%); }
+.act-theme-3 { background: radial-gradient(ellipse at 50% 0%, rgba(255, 156, 46, 0.13), transparent 55%), radial-gradient(ellipse at bottom, #1f130a 0%, var(--bg) 70%); }
+.act-theme-4 { background: radial-gradient(ellipse at 50% 0%, rgba(255, 59, 59, 0.16), transparent 55%), radial-gradient(ellipse at bottom, #200a0e 0%, var(--bg) 70%); }
+
+/* ---------------- LEADERBOARD ---------------- */
+.board-note { color: var(--text-dim); max-width: 560px; margin: 0.4rem auto 0; font-size: 0.9rem; line-height: 1.5; }
+.board-list { max-width: 640px; margin: 1.2rem auto 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.board-row {
+    display: flex; align-items: center; gap: 0.8rem;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.65rem 1rem; font-size: 0.92rem;
+}
+.board-row.board-me {
+    border-color: var(--gold);
+    background: linear-gradient(90deg, rgba(212, 175, 55, 0.12), var(--panel));
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.25);
+    font-weight: 800;
+}
+.board-pos { color: var(--text-dim); font-weight: 800; width: 2.4rem; }
+.board-me .board-pos { color: var(--gold); }
+.board-icon { font-size: 1.1rem; }
+.board-name { flex: 1; }
+.board-xp { color: var(--gold); font-weight: 700; }
+.board-delta { color: var(--text-dim); font-size: 0.78rem; width: 6.2rem; text-align: right; }
+.board-me .board-delta { color: var(--gold); }
+.board-callout {
+    margin-top: 0.8rem; background: var(--panel);
+    border: 1px dashed var(--gold); border-radius: 10px;
+    padding: 0.8rem 1rem; font-size: 0.88rem; line-height: 1.55; color: var(--text-dim);
+}
+
 /* ---------------- MODAL ---------------- */
 .modal {
     position: fixed; inset: 0; z-index: 100;

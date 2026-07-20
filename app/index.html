@@ -19,8 +19,10 @@
             <div class="hud-stat" title="Brain Cells — spend them in the Armory">🧠 <span id="hud-coins">0</span></div>
             <div class="hud-stat" title="Experience">⚡ <span id="hud-xp">0</span> XP</div>
             <div class="hud-stat" title="Daily streak">🔥 <span id="hud-streak">0</span></div>
+            <button id="hud-board" class="hud-btn" title="Leaderboard">🏅</button>
             <button id="hud-shop" class="hud-btn" title="The Armory">🛒</button>
             <button id="hud-profile" class="hud-btn" title="Hero Profile">🐺</button>
+            <button id="hud-sound" class="hud-btn" title="Sound on/off">🔊</button>
         </div>
     </header>
 
@@ -81,6 +83,52 @@
                 </div>
                 <div id="daily-feedback" class="battle-narration"></div>
             </div>
+        </section>
+
+        <!-- ============ CINEMATIC ============ -->
+        <section id="screen-cinema" class="screen cinema-screen">
+            <div class="cinema-scenery" id="cinema-scenery"></div>
+            <div class="cinema-box">
+                <div class="cinema-speaker" id="cinema-speaker">MANU — YOUR GUIDE</div>
+                <div class="cinema-text" id="cinema-text"></div>
+                <div class="cinema-controls">
+                    <button id="cinema-next" class="btn-primary">▶ Continue</button>
+                    <button id="cinema-skip" class="btn-ghost">Skip scene</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ LEADERBOARD ============ -->
+        <section id="screen-board" class="screen">
+            <div class="map-header">
+                <h2>🏅 <span id="board-title">Pawn Leaderboard</span></h2>
+                <p class="board-note">Every status has its own board. You sit mid-board — catch the hero ahead
+                of you before the one behind catches YOU. Positions shift daily.</p>
+            </div>
+            <div id="board-list" class="board-list"></div>
+        </section>
+
+        <!-- ============ LESSON (Lesson → Training Plan → Cheat Sheet → Quiz) ============ -->
+        <section id="screen-lesson" class="screen">
+            <div class="lesson-header">
+                <div class="lesson-loc" id="lesson-loc">ACT I · City</div>
+                <h2 id="lesson-title">Lesson Title</h2>
+                <div class="lesson-steps">
+                    <span class="lesson-step" data-step="0">📖 Lesson</span>
+                    <span class="lesson-step" data-step="1">🏋️ Training Plan</span>
+                    <span class="lesson-step" data-step="2">📋 Cheat Sheet</span>
+                    <span class="lesson-step" data-step="3">⚔️ Quiz Battle</span>
+                </div>
+            </div>
+            <div class="lesson-card">
+                <h3 id="lesson-section-title">📖 Lesson</h3>
+                <ul id="lesson-content" class="lesson-list"></ul>
+                <div class="lesson-nav">
+                    <button id="lesson-back" class="btn-ghost">← Back</button>
+                    <button id="lesson-next" class="btn-primary">Next: Training Plan →</button>
+                </div>
+            </div>
+            <p class="lesson-xp-note">⚡ XP is earned only by completing this full lesson — study, then win its quiz battle.</p>
         </section>
 
         <!-- ============ BATTLE ============ -->
@@ -181,6 +229,7 @@
     </div>
 
     <script src="questions.js"></script>
+    <script src="lessons.js"></script>
     <script src="game.js"></script>
 </body>
 </html>

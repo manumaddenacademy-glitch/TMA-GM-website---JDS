@@ -97,6 +97,28 @@ const QUESTION_BANK = {
             ],
             answer: 1,
             lore: "Two Mississippi. That is all the time the board gives you. Train the eye until it is faster than fear."
+        },
+        {
+            q: "Why does Madden give quarterbacks MORE time to throw than the NFL's 2–2.5 seconds — and what did that create?",
+            options: [
+                "A bug the Grim-master refuses to patch",
+                "The pass-rush timer is generous — so before dynamic zones, crossers and corners into open spaces were unguardable",
+                "It doesn't — Madden QBs have less time",
+                "To make running plays stronger"
+            ],
+            answer: 1,
+            lore: "Extra seconds for the thrower meant naked spaces stayed naked. The old world belonged to the offense."
+        },
+        {
+            q: "Two minions block your path — one screams 'more finger speed!', the other whispers 'see the board.' Which power actually wins the chess match?",
+            options: [
+                "Finger speed — mash faster, win more",
+                "Seeing which of the 16 Spaces will be attacked — 80% of the chess match is knowing that",
+                "Neither, it's all luck",
+                "Buying better players"
+            ],
+            answer: 1,
+            lore: "Eighty percent of this war is knowing WHERE the strike will come. The rest is merely delivering it."
         }
     ],
 
@@ -178,6 +200,28 @@ const QUESTION_BANK = {
             ],
             answer: 1,
             lore: "An army is not a list of ratings. It is pieces on a board — place each one where the enemy bleeds."
+        },
+        {
+            q: "A young gremlin offers you tonight's hottest META play for free. What must you add before it wins you wars?",
+            options: [
+                "Nothing — META plays win by themselves",
+                "The MENTAL — when to call it, what the enemy is thinking, and the counter for their counter",
+                "A faster controller",
+                "A subscription to his channel"
+            ],
+            answer: 1,
+            lore: "A blade is only as deadly as the mind that swings it. META without MENTAL is a sword in a scabbard."
+        },
+        {
+            q: "The enemy general studied YOUR film too. Your favorite play is circled on his war map. What does a pre-game thinker prepare?",
+            options: [
+                "The same play, but angrier",
+                "Counters and disguises — if he's taking your first option away, you already know your second and third",
+                "A new controller grip",
+                "Excuses for the loss"
+            ],
+            answer: 1,
+            lore: "When they bury your favorite weapon, the prepared hero simply draws the next one. Depth of plan IS the plan."
         }
     ],
 
@@ -259,6 +303,28 @@ const QUESTION_BANK = {
             ],
             answer: 1,
             lore: "Madden is not Call of Duty. The battle is won before contact — by the mind that read the board first."
+        },
+        {
+            q: "You Switch Stick a flat-zone defender from Space 13 into Space 14, then release him. What does he do?",
+            options: [
+                "Stays in Space 14 forever",
+                "Snaps back to his original Space 13 — one defender guarding two spaces",
+                "Leaves the field confused",
+                "Blitzes the quarterback"
+            ],
+            answer: 1,
+            lore: "Pull the pawn, let it snap home. He guards two squares now — and the offense counts spaces wrong all day."
+        },
+        {
+            q: "In the old world of 2020, defense belonged to the pre-play thinkers. What three old skills did they lean on?",
+            options: [
+                "Anticipation, adjustments, and the user covering 5–6 spaces",
+                "Blitzing, blitzing, and blitzing",
+                "Trash talk, timeouts, and luck",
+                "Macros, macros, and macros"
+            ],
+            answer: 0,
+            lore: "Predict, shift, and user — the old trinity. Honor it, but know the new world demands the mid-play eye."
         }
     ],
 

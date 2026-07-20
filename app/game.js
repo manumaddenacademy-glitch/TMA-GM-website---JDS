@@ -70,7 +70,7 @@ const CAMPAIGN = [
 ];
 
 const STAGES = CAMPAIGN.flatMap((act, ai) =>
-    act.stages.map(s => ({ ...s, zone: act.zone, act: act.act, actIndex: ai })));
+    act.stages.map((s, si) => ({ ...s, zone: act.zone, act: act.act, actIndex: ai, stageInAct: si })));
 
 // ---------------- ARMORY ----------------
 const SHOP_ITEMS = [
@@ -122,7 +122,11 @@ function defaultSave() {
         usedQuestions: {},      // zone -> [indices] asked this battle-cycle
         stars: {},              // stage index -> 1..3 best stars
         gmMember: false,        // GM Membership unlocks Acts II+
-        lastDailyQuiz: null     // date string of last completed daily quiz
+        lastDailyQuiz: null,    // date string of last completed daily quiz
+        sound: true,            // SFX on/off
+        seenCinema: {},         // stage index -> true once its arrival scene has played
+        lessonSeen: {},         // stage index -> true once its lesson has been studied
+        heroName: null          // shown on the leaderboard
     };
 }
 
@@ -175,8 +179,37 @@ function heroDef() {
     return a ? a.def : 0;
 }
 
+// ---------------- SOUND (procedural WebAudio — no audio files) ----------------
+let audioCtx = null;
+function tone(freq, dur, type, delay, vol) {
+    if (!S.sound) return;
+    try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const t0 = audioCtx.currentTime + (delay || 0);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || "square";
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(vol || 0.08, t0);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur);
+    } catch { /* audio unavailable */ }
+}
+const SFX = {
+    correct() { tone(523, 0.12, "square"); tone(784, 0.18, "square", 0.1); },
+    wrong()   { tone(196, 0.25, "sawtooth"); tone(147, 0.35, "sawtooth", 0.12); },
+    coin()    { tone(988, 0.08, "triangle", 0, 0.1); tone(1319, 0.15, "triangle", 0.07, 0.1); },
+    win()     { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", i * 0.13, 0.1)); },
+    lose()    { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, "sawtooth", i * 0.18, 0.07)); },
+    rankup()  { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.25, "triangle", i * 0.1, 0.1)); },
+    click()   { tone(660, 0.05, "square", 0, 0.04); },
+    type()    { tone(880, 0.015, "square", 0, 0.015); }
+};
+
 // ---------------- SCREENS ----------------
-const screens = ["title", "map", "battle", "shop", "profile", "daily"];
+const screens = ["title", "map", "battle", "shop", "profile", "daily", "cinema", "board", "lesson"];
 function show(name) {
     screens.forEach(s => document.getElementById("screen-" + s).classList.toggle("active", s === name));
     document.getElementById("hud").classList.toggle("hidden", name === "title");
@@ -395,6 +428,8 @@ function answerDaily(choice, btnEl) {
         else if (b === btnEl && !correct) b.classList.add("reveal-wrong");
     });
     if (correct) {
+        SFX.correct();
+        SFX.coin();
         D.correct++;
         D.earned += DAILY_REWARD_PER_CORRECT;
         document.getElementById("daily-feedback").innerHTML =
@@ -409,13 +444,12 @@ function answerDaily(choice, btnEl) {
         // Finished: streak bonus for perfect day
         const perfect = D.correct === D.qs.length;
         const bonus = perfect ? 15 : 0;
-        S.coins += D.earned + bonus;
-        S.xp += D.correct * 5;
+        S.coins += D.earned + bonus;  // daily quiz pays Brain Cells only — XP comes from completing lessons
         S.lastDailyQuiz = new Date().toDateString();
         save();
         showModal(perfect ? "🌟" : "📅", "Daily Quiz complete!",
             `<p>You answered <strong>${D.correct}/${D.qs.length}</strong> correctly.</p>
-             <p>🧠 +${D.earned + bonus} Brain Cells${perfect ? " (perfect-day bonus +15!)" : ""} · ⚡ +${D.correct * 5} XP</p>
+             <p>🧠 +${D.earned + bonus} Brain Cells${perfect ? " (perfect-day bonus +15!)" : ""}</p>
              <p><em>"Return tomorrow, hero. Daily reps forge Grandmasters." — Manu</em></p>`,
             "Back to the map", () => { D = null; renderMap(); show("map"); });
     }, 1900);
@@ -432,9 +466,228 @@ function nextQuestion(zone) {
     return bank[pick];
 }
 
+// ---------------- CINEMATICS (the Guide's story beats) ----------------
+// Per the plan: each day the hero arrives lost in a new city, hears the
+// Guide's voice, gets context + encouragement, then the battle triggers.
+const ACT_SCENERY = [
+    "🌲🏚️🌫️🗼🌲",   // Act I — grim forests & ruins
+    "🏰🌩️🗺️📜🏰",   // Act II — war-room citadels
+    "🌀🌉⚓🌌🌀",     // Act III — shifting harbors
+    "🏜️🌋🗿⚡🏜️",   // Act IV — canyons & vaults
+    "🏭🔮👁️⚙️🏭"    // Final — the Mind Enslavement Plant
+];
+const ACT_ARRIVALS = [
+    "You wake in {city}, lost in the fog of the Grim World. The minions' chant echoes between broken towers… \"thou must copy my macros or lose…\"",
+    "The citadel gates of {city} creak open. War maps burn in the braziers — this is where game plans are forged… or stolen.",
+    "The ground shifts beneath {city}. Nothing here stays where it was a second ago — the zones themselves are alive.",
+    "A cold wind howls through {city}. Up here, every mistake is remembered — the vaults replay them, over and over.",
+    "{city}. The air hums with stolen thoughts. Somewhere inside, the Grim-master feeds on enslaved minds."
+];
+const ACT_GUIDANCE = [
+    "Hear me, hero. My cloak of invisibility protects you — but only in bursts. See the field as 16 Spaces and no minion can touch you.",
+    "The battle is won before the snap, hero. Enter the enemy's mind. Ask what HE is thinking — then take it from him.",
+    "Forget your hands — this war is fought in your head. Read mid-play. Two Mississippi is all the board will give you.",
+    "Your future self is watching, hero. On the long downs, take back HALF — and you'll take back everything.",
+    "This is it. Everything I taught you was already inside you. Free their minds — and free your own."
+];
+
+let cinemaState = null;
+function playCinema(lines, actIndex, onDone) {
+    cinemaState = { lines, i: 0, typing: false, onDone };
+    document.getElementById("cinema-scenery").textContent = ACT_SCENERY[actIndex] || ACT_SCENERY[0];
+    const scr = document.getElementById("screen-cinema");
+    scr.className = "screen cinema-screen act-theme-" + actIndex;
+    show("cinema");
+    typeLine();
+}
+function typeLine() {
+    const el = document.getElementById("cinema-text");
+    const line = cinemaState.lines[cinemaState.i];
+    el.textContent = "";
+    cinemaState.typing = true;
+    document.getElementById("cinema-next").textContent =
+        cinemaState.i < cinemaState.lines.length - 1 ? "▶ Continue" : "▶ Onward";
+    let c = 0;
+    const iv = setInterval(() => {
+        if (!cinemaState) return clearInterval(iv);
+        el.textContent = line.slice(0, ++c);
+        if (c % 3 === 0) SFX.type();
+        if (c >= line.length) { clearInterval(iv); cinemaState.typing = false; }
+    }, 26);
+    cinemaState.cancelType = () => { clearInterval(iv); el.textContent = line; cinemaState.typing = false; };
+}
+function cinemaAdvance() {
+    if (!cinemaState) return;
+    if (cinemaState.typing) return cinemaState.cancelType();
+    cinemaState.i++;
+    if (cinemaState.i < cinemaState.lines.length) typeLine();
+    else cinemaEnd();
+}
+function cinemaEnd() {
+    const done = cinemaState && cinemaState.onDone;
+    cinemaState = null;
+    if (done) done();
+}
+document.getElementById("cinema-next").addEventListener("click", cinemaAdvance);
+document.getElementById("cinema-skip").addEventListener("click", cinemaEnd);
+
+// ---------------- LEADERBOARD (per-status, hero centered) ----------------
+// Per the plan: NO global board. Each status has its own ladder, the hero
+// sits mid-board, and rivals drift daily — fall behind and they pass you.
+const RIVAL_NAMES = [
+    "MacroSlayer99", "Row4Raider", "GrimHunterX", "CoverThreeKing", "SwitchStickSam",
+    "TheDragLord", "FlatzOnFlatz", "MindsEye16", "NoMacroMike", "FutureSelfFred",
+    "BaitMasterB", "TwoMississippi", "MarkerGuard", "YacAttack21", "ChessNotCheckers",
+    "PreSnapProphet", "TheReadWolf", "HalfBackHero", "ZoneWhisperer", "ClutchCaller"
+];
+function dayNumber() { return Math.floor(Date.now() / 864e5); }
+function seededRand(seed) {
+    let x = Math.sin(seed) * 10000;
+    return x - Math.floor(x);
+}
+function renderBoard() {
+    const rank = RANKS[S.rank];
+    document.getElementById("board-title").textContent = `${rank.icon} ${rank.name} Leaderboard`;
+    const list = document.getElementById("board-list");
+    list.innerHTML = "";
+    const day = dayNumber();
+    const myXp = S.xp;
+    // 4 rivals ahead, 4 behind; gaps drift daily so the board breathes
+    const rows = [];
+    const usedNames = new Set();
+    const pickName = seed => {
+        let i = Math.floor(seededRand(seed) * RIVAL_NAMES.length);
+        while (usedNames.has(RIVAL_NAMES[i % RIVAL_NAMES.length])) i++;
+        const name = RIVAL_NAMES[i % RIVAL_NAMES.length];
+        usedNames.add(name);
+        return name;
+    };
+    for (let k = 4; k >= 1; k--) {
+        const drift = Math.floor(seededRand(day * 7 + k * 13 + S.rank * 31) * 40);
+        rows.push({ name: pickName(day * 3 + k * 5 + S.rank * 11), xp: myXp + k * 35 + drift, me: false });
+    }
+    rows.push({ name: S.heroName || "YOU — the Hero", xp: myXp, me: true });
+    for (let k = 1; k <= 4; k++) {
+        const drift = Math.floor(seededRand(day * 11 + k * 17 + S.rank * 29) * 30);
+        rows.push({ name: pickName(day * 13 + k * 19 + S.rank * 7), xp: Math.max(0, myXp - k * 30 - drift), me: false });
+    }
+    rows.forEach((r, i) => {
+        const div = document.createElement("div");
+        div.className = "board-row" + (r.me ? " board-me" : "");
+        const delta = r.xp - myXp;
+        div.innerHTML = `
+            <span class="board-pos">#${i + 1}</span>
+            <span class="board-icon">${r.me ? "🐺" : "🎮"}</span>
+            <span class="board-name">${r.name}</span>
+            <span class="board-xp">⚡ ${r.xp}</span>
+            <span class="board-delta">${r.me ? "← YOU" :
+                delta > 0 ? `${delta} ahead` : `${-delta} behind`}</span>`;
+        list.appendChild(div);
+    });
+    const chase = rows[3];
+    const threat = rows[5];
+    const note = document.createElement("div");
+    note.className = "board-callout";
+    note.innerHTML = `🎯 <strong>${chase.name}</strong> is only ${chase.xp - myXp} XP ahead — one battle could pass them.
+        &nbsp;⚠️ <strong>${threat.name}</strong> is ${myXp - threat.xp} XP behind you and climbing daily.`;
+    list.appendChild(note);
+}
+
+// ---------------- LESSON FLOW ----------------
+// Per the course structure: Lesson -> Training Plan -> Cheat Sheet -> Quiz.
+// The quiz battle only unlocks after studying; XP only flows from winning it.
+let L = null; // lesson state
+const LESSON_SECTIONS = [
+    { key: "points", label: "📖 Lesson", next: "Next: Training Plan →" },
+    { key: "drills", label: "🏋️ Training Plan", next: "Next: Cheat Sheet →" },
+    { key: "cheats", label: "📋 Cheat Sheet", next: "⚔️ Ready to defeat the Mainstream Madden Minions?" }
+];
+function chapterOf(stg) {
+    const chapters = LESSON_CONTENT[stg.zone] || [];
+    return chapters[Math.min(stg.stageInAct, chapters.length - 1)];
+}
+function showLesson(stageIndex) {
+    const stg = STAGES[stageIndex];
+    L = { stageIndex, step: 0 };
+    document.getElementById("lesson-loc").textContent = `${stg.act} · ${stg.city}`;
+    document.getElementById("lesson-title").textContent = chapterOf(stg).title;
+    renderLessonStep();
+    show("lesson");
+}
+function renderLessonStep() {
+    const stg = STAGES[L.stageIndex];
+    const chapter = chapterOf(stg);
+    const section = LESSON_SECTIONS[L.step];
+    document.getElementById("lesson-section-title").textContent = section.label;
+    const ul = document.getElementById("lesson-content");
+    ul.innerHTML = "";
+    chapter[section.key].forEach(line => {
+        const li = document.createElement("li");
+        li.textContent = line;
+        ul.appendChild(li);
+    });
+    document.querySelectorAll(".lesson-step").forEach((el, i) => {
+        el.classList.toggle("step-active", i === L.step);
+        el.classList.toggle("step-done", i < L.step);
+    });
+    document.getElementById("lesson-next").textContent = section.next;
+    const backBtn = document.getElementById("lesson-back");
+    backBtn.textContent = L.step === 0
+        ? (S.lessonSeen[L.stageIndex] ? "⚔️ Skip to battle (studied before)" : "← Back to map")
+        : "← Back";
+}
+document.getElementById("lesson-next").addEventListener("click", () => {
+    if (!L) return;
+    SFX.click();
+    if (L.step < LESSON_SECTIONS.length - 1) {
+        L.step++;
+        renderLessonStep();
+    } else {
+        // Studied all three sections -> the quiz battle begins
+        S.lessonSeen[L.stageIndex] = true;
+        save();
+        const idx = L.stageIndex;
+        L = null;
+        beginBattle(idx);
+    }
+});
+document.getElementById("lesson-back").addEventListener("click", () => {
+    if (!L) return;
+    SFX.click();
+    if (L.step > 0) {
+        L.step--;
+        renderLessonStep();
+    } else if (S.lessonSeen[L.stageIndex]) {
+        const idx = L.stageIndex;
+        L = null;
+        beginBattle(idx);
+    } else {
+        L = null;
+        renderMap();
+        show("map");
+    }
+});
+
 // ---------------- BATTLE ----------------
 function startBattle(stageIndex) {
     if (stageLockedByMembership(stageIndex)) { showGate(); return; }
+    // First arrival in a city triggers the Guide's cinematic scene
+    if (!S.seenCinema[stageIndex]) {
+        S.seenCinema[stageIndex] = true;
+        save();
+        const stg0 = STAGES[stageIndex];
+        const lines = [
+            ACT_ARRIVALS[stg0.actIndex].replace("{city}", stg0.city),
+            ACT_GUIDANCE[stg0.actIndex],
+            `You have until the minions find you to study today's lesson. Learn it well — then we fight ${stg0.enemy.name}.`
+        ];
+        playCinema(lines, stg0.actIndex, () => showLesson(stageIndex));
+        return;
+    }
+    showLesson(stageIndex);
+}
+
+function beginBattle(stageIndex) {
     const stg = STAGES[stageIndex];
     B = {
         stageIndex, stg,
@@ -442,11 +695,12 @@ function startBattle(stageIndex) {
         enemyHp: stg.enemy.hp,
         combo: 0,
         correct: 0, total: 0,
-        coinsEarned: 0, xpEarned: 0,
+        coinsEarned: 0,
         q: null,
         locked: false,
         whisperUsed: false
     };
+    document.getElementById("screen-battle").className = "screen act-theme-" + stg.actIndex;
     document.getElementById("battle-location").textContent = `${stg.act} · ${stg.city}`;
     document.getElementById("enemy-name").textContent = stg.enemy.name;
     document.getElementById("enemy-sprite").textContent = stg.enemy.sprite;
@@ -534,17 +788,18 @@ function answer(choice, btnEl) {
     });
 
     if (correct) {
+        SFX.correct();
         B.combo++;
         B.correct++;
         const dmg = heroDmg() + Math.min(B.combo - 1, 5) * 3;
         B.enemyHp -= dmg;
-        B.coinsEarned += 5;
-        B.xpEarned += 10;
+        B.coinsEarned += 5;   // journey quiz answers earn Brain Cells (XP comes only from finishing the lesson)
         hitAnim("enemy-box", "hero-sprite");
         narrate(`💥 <strong>BOOM!</strong> Your wolf lands a ${dmg}-damage blow!` +
             (B.combo >= 2 ? ` 🔥 ${B.combo}x combo!` : "") +
             `<div class="lore">“${B.q.lore}”</div>`);
     } else {
+        SFX.wrong();
         B.combo = 0;
         const raw = 12 + B.stg.actIndex * 4 + (B.stg.type !== "minion" ? 6 : 0);
         const dmg = Math.max(5, raw - heroDef());
@@ -626,6 +881,7 @@ function useItem(id) {
 // ---------------- WIN / LOSE ----------------
 function winBattle() {
     stopTimer();
+    SFX.win();
     const stg = B.stg;
     const isBoss = stg.type !== "minion";
     const isFinal = stg.type === "grimmaster";
@@ -633,9 +889,11 @@ function winBattle() {
 
     let bonus = stg.type === "minion" ? 25 + stg.actIndex * 10
               : stg.type === "general" ? 100 + stg.actIndex * 30 : 500;
-    let xpBonus = stg.type === "minion" ? 40 : stg.type === "general" ? 150 : 1000;
+    // XP is ONLY awarded here — for successfully completing the full lesson
+    // (study -> training plan -> cheat sheet -> quiz battle won)
+    const lessonXp = stg.type === "minion" ? 60 : stg.type === "general" ? 200 : 1200;
     S.coins += B.coinsEarned + bonus;
-    S.xp += B.xpEarned + xpBonus;
+    S.xp += lessonXp;
     S.stage = Math.min(B.stageIndex + 1, STAGES.length);
     if (isBoss) S.pieces = Math.min(16, S.pieces + (isFinal ? 4 : 3));
 
@@ -649,6 +907,7 @@ function winBattle() {
         const newRank = Math.min(RANKS.length - 1, stg.actIndex + (isFinal ? 2 : 1));
         if (newRank > S.rank) {
             S.rank = newRank;
+            SFX.rankup();
             const r = RANKS[S.rank];
             rankMsg = `<p class="rankup">${r.icon} <strong>RANK UP → ${r.name}!</strong><br>
                 <em>The Discord town criers announce your ascension to all aspiring Grandmasters.</em></p>`;
@@ -656,9 +915,11 @@ function winBattle() {
     }
     save();
 
+    const chapter = chapterOf(stg);
     const body = `
         <p>The <strong>${stg.enemy.name}</strong> falls! ${stg.city} is liberated.</p>
-        <p>🧠 +${B.coinsEarned + bonus} Brain Cells &nbsp;·&nbsp; ⚡ +${B.xpEarned + xpBonus} XP &nbsp;·&nbsp; 🎯 ${acc}% accuracy</p>
+        <p>📚 <strong>Lesson complete: “${chapter.title}”</strong> — ⚡ +${lessonXp} XP</p>
+        <p>🧠 +${B.coinsEarned + bonus} Brain Cells &nbsp;·&nbsp; 🎯 ${acc}% quiz accuracy</p>
         ${isBoss && !isFinal ? `<p>♟ You recover <strong>chess pieces</strong> from the General's vault! (${S.pieces}/16)</p>` : ""}
         ${rankMsg}
         ${isFinal ? `
@@ -683,6 +944,7 @@ function winBattle() {
 
 function loseBattle() {
     stopTimer();
+    SFX.lose();
     const stg = B.stg;
     // Doc rules: minion loss = dragged 1 city back (jail); boss loss = booted to start of the act
     let msg;
@@ -693,11 +955,10 @@ function loseBattle() {
         S.stage = STAGES.findIndex(s => s.actIndex === stg.actIndex);
         msg = `<p>The ${stg.enemy.name} was too strong. You are booted back to the <strong>start of this act</strong>.</p>`;
     }
-    S.coins += B.coinsEarned; // keep what you earned
-    S.xp += B.xpEarned;
+    S.coins += B.coinsEarned; // keep the Brain Cells you earned — but no XP: the lesson wasn't completed
     save();
     showModal("⛓️", "Captured!",
-        msg + `<p>You keep 🧠 +${B.coinsEarned} and ⚡ +${B.xpEarned} XP from the fight.</p>
+        msg + `<p>You keep 🧠 +${B.coinsEarned} Brain Cells from the fight — but the lesson stays incomplete: <strong>no XP</strong> until you defeat this enemy.</p>
         <p><em>"Your mental must be top notch, hero. Study, re-arm at the Armory, and strike again." — Manu</em></p>`,
         "Back to the map", () => {
             B = null;
@@ -739,6 +1000,7 @@ function renderShop() {
 
 function buyItem(item) {
     if (S.coins < item.cost) return;
+    SFX.coin();
     S.coins -= item.cost;
     if (item.slot === "weapon") S.weapon = item.id;
     else if (item.slot === "armor") S.armor = item.id;
@@ -771,11 +1033,37 @@ function renderProfile() {
 
 // ---------------- WIRING ----------------
 document.getElementById("btn-start").addEventListener("click", () => {
+    const firstRun = !S.started;
     S.started = true;
+    if (firstRun && !S.heroName) {
+        const n = prompt("Name your hero, aspiring Grandmaster:", "");
+        if (n && n.trim()) S.heroName = n.trim().slice(0, 20);
+    }
     touchDaily();
     save();
-    renderMap();
-    show("map");
+    if (firstRun) {
+        playCinema([
+            "So… you finally woke up" + (S.heroName ? ", " + S.heroName : ", hero") + ". Good. I don't have long — my voice can only reach you in bursts.",
+            "The Grim-master rules everything you see. His minions gave up their minds for macros. You will NOT.",
+            "Sixteen chess pieces. Hidden across his cities. Recover them, and we end this at his Mind Enslavement Plant.",
+            "Your controller is useless here. Your MIND is the weapon. Now — your first city awaits."
+        ], 0, () => { renderMap(); show("map"); });
+    } else {
+        renderMap();
+        show("map");
+    }
+});
+document.getElementById("hud-board").addEventListener("click", () => {
+    if (B && !confirm("Flee the battle? The city remains unliberated.")) return;
+    B = null;
+    renderBoard();
+    show("board");
+});
+document.getElementById("hud-sound").addEventListener("click", () => {
+    S.sound = !S.sound;
+    save();
+    document.getElementById("hud-sound").textContent = S.sound ? "🔊" : "🔇";
+    if (S.sound) SFX.click();
 });
 document.getElementById("btn-reset").addEventListener("click", () => {
     if (confirm("Erase your entire journey and start over as a Pawn?")) {
@@ -810,4 +1098,5 @@ if (S.started) {
     document.getElementById("btn-start").textContent = "⚔️ Continue Your Mission";
     document.getElementById("btn-reset").classList.remove("hidden");
 }
+document.getElementById("hud-sound").textContent = S.sound ? "🔊" : "🔇";
 updateHud();
