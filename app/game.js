@@ -119,14 +119,22 @@ function defaultSave() {
         weapon: null, armor: null,
         items: {},              // consumable id -> count
         streak: 0, lastPlay: null,
-        usedQuestions: {}       // zone -> [indices] asked this battle-cycle
+        usedQuestions: {},      // zone -> [indices] asked this battle-cycle
+        stars: {},              // stage index -> 1..3 best stars
+        gmMember: false,        // GM Membership unlocks Acts II+
+        lastDailyQuiz: null     // date string of last completed daily quiz
     };
 }
 
 function load() {
-    try { S = JSON.parse(localStorage.getItem(SAVE_KEY)) || defaultSave(); }
-    catch { S = defaultSave(); }
+    let parsed = null;
+    try { parsed = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { /* corrupt save */ }
+    S = { ...defaultSave(), ...(parsed || {}) };
 }
+
+// First stage that requires GM Membership (everything after Act I — The 16 Spaces)
+const GM_GATE_STAGE = CAMPAIGN[0].stages.length;
+function stageLockedByMembership(i) { return i >= GM_GATE_STAGE && !S.gmMember; }
 function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
 
 // ---------------- DAILY STREAK (loss aversion) ----------------
@@ -168,7 +176,7 @@ function heroDef() {
 }
 
 // ---------------- SCREENS ----------------
-const screens = ["title", "map", "battle", "shop", "profile"];
+const screens = ["title", "map", "battle", "shop", "profile", "daily"];
 function show(name) {
     screens.forEach(s => document.getElementById("screen-" + s).classList.toggle("active", s === name));
     document.getElementById("hud").classList.toggle("hidden", name === "title");
@@ -199,54 +207,218 @@ document.getElementById("modal-btn").addEventListener("click", () => {
     if (modalCb) { const cb = modalCb; modalCb = null; cb(); }
 });
 
-// ---------------- MAP ----------------
+// ---------------- MAP (Candy Crush-style journey) ----------------
+// Level 1 sits at the BOTTOM; the path snakes upward toward the Plant.
+const NODE_GAP = 118;           // vertical px between levels
+const MAP_PAD = 90;             // top/bottom padding px
+const ACT_COLORS = ["#3ecf6e", "#3f8cff", "#a55cff", "#ff9c2e", "#ff3b3b"];
+
+function nodeXY(i) {
+    // Serpentine: x sways left/right as the path climbs
+    const x = 50 + 32 * Math.sin(i * 1.05 + 0.6);            // percent
+    const y = MAP_PAD + (STAGES.length - 1 - i) * NODE_GAP;  // px from top
+    return { x, y };
+}
+
 function renderMap() {
-    const wrap = document.getElementById("map-acts");
-    wrap.innerHTML = "";
-    let idx = 0;
-    CAMPAIGN.forEach(act => {
-        const actEl = document.createElement("div");
-        actEl.className = "map-act";
-        const done = act.stages.every((_, i) => (idxOf(act, i)) < S.stage);
-        actEl.innerHTML = `<div class="act-title ${done ? "act-done" : ""}">${act.act}</div>`;
-        const row = document.createElement("div");
-        row.className = "city-row";
-        act.stages.forEach(stg => {
-            const i = idx++;
-            const node = document.createElement("button");
-            const state = i < S.stage ? "cleared" : i === S.stage ? "current" : "locked";
-            node.className = `city-node ${state} type-${stg.type}`;
-            node.innerHTML = `
-                <div class="city-sprite">${i < S.stage ? "✅" : stg.enemy.sprite}</div>
-                <div class="city-name">${stg.city}</div>
-                <div class="city-sub">${i < S.stage ? "Liberated" :
-                    stg.type === "minion" ? "Minion battle" :
-                    stg.type === "general" ? `⏱ General — ${stg.timer}s/question` :
-                    `⏱ FINAL BOSS — ${stg.timer}s/question`}</div>`;
-            if (state === "current") {
-                node.addEventListener("click", () => startBattle(i));
-                node.title = "Your current city — fight!";
-            } else {
-                node.disabled = true;
-            }
-            row.appendChild(node);
-        });
-        actEl.appendChild(row);
-        wrap.appendChild(actEl);
+    const mapEl = document.getElementById("candy-map");
+    const nodesEl = document.getElementById("map-nodes");
+    const svg = document.getElementById("map-path-svg");
+    nodesEl.innerHTML = "";
+    const H = MAP_PAD * 2 + (STAGES.length - 1) * NODE_GAP;
+    mapEl.style.height = H + "px";
+    svg.setAttribute("viewBox", `0 0 100 ${H}`);
+
+    // Dashed candy path connecting the levels
+    const pts = STAGES.map((_, i) => nodeXY(i));
+    svg.innerHTML = `
+        <polyline points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"
+            fill="none" stroke="rgba(212,175,55,0.35)" stroke-width="7"
+            stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <polyline points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"
+            fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-dasharray="1 9"
+            stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+
+    // Act band labels along the path
+    CAMPAIGN.forEach((act, ai) => {
+        const firstIdx = CAMPAIGN.slice(0, ai).reduce((n, a) => n + a.stages.length, 0);
+        const lastIdx = firstIdx + act.stages.length - 1;
+        // The GM gate banner sits exactly at Act I's upper boundary — it replaces this ribbon
+        if (!S.gmMember && lastIdx === GM_GATE_STAGE - 1) return;
+        const label = document.createElement("div");
+        label.className = "act-ribbon";
+        label.style.top = (nodeXY(lastIdx).y - NODE_GAP * 0.62) + "px";
+        label.style.borderColor = ACT_COLORS[ai];
+        label.style.color = ACT_COLORS[ai];
+        label.textContent = act.act;
+        nodesEl.appendChild(label);
     });
+
+    // GM Membership gate marker between Act I and Act II
+    if (!S.gmMember) {
+        const gy = (nodeXY(GM_GATE_STAGE - 1).y + nodeXY(GM_GATE_STAGE).y) / 2;
+        const gate = document.createElement("button");
+        gate.className = "gate-marker";
+        gate.style.top = gy + "px";
+        gate.innerHTML = `🔐 <span>GM MEMBERS ONLY BEYOND THIS POINT</span>`;
+        gate.addEventListener("click", showGate);
+        nodesEl.appendChild(gate);
+    }
+
+    // Level nodes
+    STAGES.forEach((stg, i) => {
+        const { x, y } = nodeXY(i);
+        const cleared = i < S.stage;
+        const current = i === S.stage;
+        const memberLocked = stageLockedByMembership(i);
+        const node = document.createElement("button");
+        node.className = "lvl-node"
+            + (cleared ? " lvl-cleared" : current ? " lvl-current" : " lvl-locked")
+            + (stg.type !== "minion" ? " lvl-boss" : "")
+            + (memberLocked ? " lvl-member" : "");
+        node.style.left = x + "%";
+        node.style.top = y + "px";
+        node.style.setProperty("--act-color", ACT_COLORS[stg.actIndex]);
+
+        const stars = S.stars[i] || 0;
+        node.innerHTML = `
+            ${current ? `<div class="lvl-avatar">🐺</div>` : ""}
+            <div class="lvl-circle">${memberLocked && !cleared ? "🔒" : cleared ? stg.enemy.sprite : (i + 1)}</div>
+            <div class="lvl-stars">${cleared ? "★".repeat(stars) + "<span class='star-dim'>" + "★".repeat(3 - stars) + "</span>" : ""}</div>
+            <div class="lvl-label">${stg.city}</div>
+            ${stg.type !== "minion" && !cleared ? `<div class="lvl-boss-tag">${stg.type === "grimmaster" ? "FINAL BOSS" : "GENERAL"} · ⏱${stg.timer}s</div>` : ""}`;
+
+        if (current) {
+            node.addEventListener("click", () => {
+                if (memberLocked) showGate();
+                else startBattle(i);
+            });
+            node.title = memberLocked ? "GM Membership required" : "Your current city — fight!";
+        } else if (memberLocked && !cleared) {
+            node.addEventListener("click", showGate);
+        } else {
+            node.disabled = true;
+        }
+        nodesEl.appendChild(node);
+    });
+
     document.getElementById("pieces-count").textContent = S.pieces;
     document.getElementById("map-subtitle").textContent = S.stage >= STAGES.length
         ? "The Grim World is free. The light of freedom shines on every city you liberated."
+        : stageLockedByMembership(S.stage)
+        ? `You stand at the Grim Frontier — GM Membership unlocks the road ahead.`
         : `Current position: ${STAGES[S.stage].city} — ${STAGES.length - S.stage} cities from the Plant.`;
     document.getElementById("daily-banner").classList.toggle("hidden", S.stage >= STAGES.length);
+
+    // Daily quiz button state
+    const dbtn = document.getElementById("btn-daily");
+    const doneToday = S.lastDailyQuiz === new Date().toDateString();
+    dbtn.disabled = doneToday;
+    dbtn.textContent = doneToday ? "✅ Daily Quiz done — back tomorrow" : "📅 Daily Quiz — earn 🧠";
+
+    // Scroll so the hero's current node is in view
+    requestAnimationFrame(() => {
+        const cur = nodesEl.querySelector(".lvl-current") || nodesEl.querySelector(".lvl-node");
+        if (cur) cur.scrollIntoView({ block: "center", behavior: "auto" });
+    });
 }
-function idxOf(act, stageInAct) {
-    let n = 0;
-    for (const a of CAMPAIGN) {
-        if (a === act) return n + stageInAct;
-        n += a.stages.length;
+
+// ---------------- GM MEMBERSHIP GATE ----------------
+const GM_ACCESS_CODE = "GRANDMASTER";   // placeholder until real membership auth is wired in
+function showGate() {
+    document.getElementById("gate-code-msg").textContent = "";
+    document.getElementById("gate-code").value = "";
+    document.getElementById("gate-modal").classList.remove("hidden");
+}
+document.getElementById("gate-close").addEventListener("click", () =>
+    document.getElementById("gate-modal").classList.add("hidden"));
+document.getElementById("gate-code-btn").addEventListener("click", () => {
+    const code = document.getElementById("gate-code").value.trim().toUpperCase();
+    if (code === GM_ACCESS_CODE) {
+        S.gmMember = true;
+        save();
+        document.getElementById("gate-modal").classList.add("hidden");
+        showModal("👑", "GM Membership Active!",
+            `<p>The Grim Frontier opens before you, hero. The Pre-Game, Mid-Play and Post-Play Chess Match
+             courses — and the Grim-master himself — await.</p>
+             <p><em>"Now the real war begins." — Manu</em></p>`,
+            "March on", () => { renderMap(); show("map"); });
+    } else {
+        document.getElementById("gate-code-msg").textContent = "That code holds no power here. Check your membership email.";
     }
-    return -1;
+});
+
+// ---------------- DAILY QUIZ ----------------
+const DAILY_QUESTIONS = 3;
+const DAILY_REWARD_PER_CORRECT = 15;
+let D = null; // daily quiz state
+
+function startDailyQuiz() {
+    if (S.lastDailyQuiz === new Date().toDateString()) return;
+    // Pool comes from zones the hero has unlocked (members get everything they've reached)
+    const maxAct = Math.min(STAGES[Math.min(S.stage, STAGES.length - 1)].actIndex, S.gmMember ? CAMPAIGN.length - 1 : 0);
+    const pool = [];
+    CAMPAIGN.forEach((act, ai) => {
+        if (ai <= maxAct && act.zone !== "grimmaster") pool.push(...QUESTION_BANK[act.zone]);
+        else if (ai <= maxAct && act.zone === "grimmaster") pool.push(...QUESTION_BANK.grimmaster);
+    });
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    D = { qs: shuffled.slice(0, DAILY_QUESTIONS), i: 0, correct: 0, earned: 0 };
+    show("daily");
+    renderDailyQuestion();
+}
+
+function renderDailyQuestion() {
+    const q = D.qs[D.i];
+    document.getElementById("daily-progress").textContent = `Question ${D.i + 1} of ${D.qs.length}`;
+    document.getElementById("daily-feedback").innerHTML = "";
+    document.getElementById("daily-question-text").textContent = q.q;
+    const opts = document.getElementById("daily-question-options");
+    opts.innerHTML = "";
+    q.options.forEach((opt, oi) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.dataset.index = oi;
+        btn.addEventListener("click", () => answerDaily(oi, btn));
+        opts.appendChild(btn);
+    });
+}
+
+function answerDaily(choice, btnEl) {
+    const q = D.qs[D.i];
+    const correct = choice === q.answer;
+    document.querySelectorAll("#daily-question-options .option-btn").forEach(b => {
+        b.disabled = true;
+        const oi = Number(b.dataset.index);
+        if (oi === q.answer) b.classList.add("reveal-correct");
+        else if (b === btnEl && !correct) b.classList.add("reveal-wrong");
+    });
+    if (correct) {
+        D.correct++;
+        D.earned += DAILY_REWARD_PER_CORRECT;
+        document.getElementById("daily-feedback").innerHTML =
+            `💥 <strong>Correct!</strong> +${DAILY_REWARD_PER_CORRECT} 🧠 <div class="lore">“${q.lore}”</div>`;
+    } else {
+        document.getElementById("daily-feedback").innerHTML =
+            `❌ <strong>Wrong read.</strong> <div class="lore">The truth: “${q.options[q.answer]}”</div>`;
+    }
+    setTimeout(() => {
+        D.i++;
+        if (D.i < D.qs.length) return renderDailyQuestion();
+        // Finished: streak bonus for perfect day
+        const perfect = D.correct === D.qs.length;
+        const bonus = perfect ? 15 : 0;
+        S.coins += D.earned + bonus;
+        S.xp += D.correct * 5;
+        S.lastDailyQuiz = new Date().toDateString();
+        save();
+        showModal(perfect ? "🌟" : "📅", "Daily Quiz complete!",
+            `<p>You answered <strong>${D.correct}/${D.qs.length}</strong> correctly.</p>
+             <p>🧠 +${D.earned + bonus} Brain Cells${perfect ? " (perfect-day bonus +15!)" : ""} · ⚡ +${D.correct * 5} XP</p>
+             <p><em>"Return tomorrow, hero. Daily reps forge Grandmasters." — Manu</em></p>`,
+            "Back to the map", () => { D = null; renderMap(); show("map"); });
+    }, 1900);
 }
 
 // ---------------- QUESTIONS ----------------
@@ -262,6 +434,7 @@ function nextQuestion(zone) {
 
 // ---------------- BATTLE ----------------
 function startBattle(stageIndex) {
+    if (stageLockedByMembership(stageIndex)) { showGate(); return; }
     const stg = STAGES[stageIndex];
     B = {
         stageIndex, stg,
@@ -466,6 +639,10 @@ function winBattle() {
     S.stage = Math.min(B.stageIndex + 1, STAGES.length);
     if (isBoss) S.pieces = Math.min(16, S.pieces + (isFinal ? 4 : 3));
 
+    // Stars for the journey map: 100% = 3★, 80%+ = 2★, else 1★
+    const starsEarned = acc >= 100 ? 3 : acc >= 80 ? 2 : 1;
+    S.stars[B.stageIndex] = Math.max(S.stars[B.stageIndex] || 0, starsEarned);
+
     // Rank progression: each boss defeated raises the ladder
     let rankMsg = "";
     if (isBoss) {
@@ -490,6 +667,9 @@ function winBattle() {
             <p><em>"The power I had was inside you the whole time, hero. You see that now. My work is done."
             — Manu fades, smiling.</em></p>
             <p>🐺 <strong>You are a SUPER GRANDMASTER.</strong> The first 10 to reach this receive the exclusive wolf design.</p>` : ""}
+        ${isBoss && !isFinal && B.stageIndex === GM_GATE_STAGE - 1 && !S.gmMember ? `
+            <p>🔐 <strong>The Grim Frontier rises ahead.</strong> The road beyond the 16 Spaces belongs to
+            <strong>GM Members</strong> — unlock GM Membership to continue your march.</p>` : ""}
         ${!isFinal ? `<p><em>"Well fought. But rest, hero — tomorrow's battle will be harder." — Manu</em></p>` : ""}`;
 
     showModal(isFinal ? "🌟" : isBoss ? "♟" : "🏆",
@@ -604,6 +784,7 @@ document.getElementById("btn-reset").addEventListener("click", () => {
         location.reload();
     }
 });
+document.getElementById("btn-daily").addEventListener("click", startDailyQuiz);
 document.getElementById("hud-home").addEventListener("click", () => {
     if (B && !confirm("Flee the battle? The city remains unliberated.")) return;
     B = null;

@@ -108,39 +108,153 @@ body {
     font-size: 0.92rem; line-height: 1.5;
 }
 .daily-banner em { color: var(--red); font-style: normal; font-size: 0.85rem; }
-.map-act { margin-bottom: 1.8rem; }
-.act-title {
-    font-size: 0.85rem; letter-spacing: 0.2em; color: var(--gold);
-    border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; margin-bottom: 0.9rem;
+.map-toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 0.8rem; margin-bottom: 0.9rem; flex-wrap: wrap;
 }
-.act-title.act-done { color: var(--green); }
-.city-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.8rem; }
-.city-node {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: 0.9rem; text-align: center;
-    color: var(--text); cursor: default; transition: all 0.2s;
-    font-family: inherit;
+.daily-quiz-btn {
+    background: linear-gradient(135deg, var(--gold), #b8942a);
+    color: #111; font-weight: 800; border: none;
+    padding: 0.6rem 1.2rem; border-radius: 24px; cursor: pointer;
+    font-size: 0.95rem; font-family: inherit;
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
+    transition: transform 0.15s;
 }
-.city-node.current {
-    border-color: var(--gold); cursor: pointer;
-    box-shadow: 0 0 18px rgba(212, 175, 55, 0.25);
-    animation: pulse 2s infinite;
+.daily-quiz-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.daily-quiz-btn:disabled {
+    background: var(--panel-2); color: var(--text-dim);
+    box-shadow: none; cursor: default;
 }
-@keyframes pulse {
-    0%, 100% { box-shadow: 0 0 12px rgba(212, 175, 55, 0.2); }
-    50% { box-shadow: 0 0 26px rgba(212, 175, 55, 0.45); }
-}
-.city-node.current:hover { transform: translateY(-3px); }
-.city-node.locked { opacity: 0.45; }
-.city-node.cleared { border-color: rgba(62, 207, 110, 0.4); opacity: 0.75; }
-.city-node.type-general.current, .city-node.type-grimmaster.current { border-color: var(--red); box-shadow: 0 0 18px rgba(204, 0, 0, 0.4); }
-.city-sprite { font-size: 2rem; margin-bottom: 0.3rem; }
-.city-name { font-weight: 700; font-size: 0.95rem; }
-.city-sub { color: var(--text-dim); font-size: 0.78rem; margin-top: 0.25rem; }
-.map-footer { text-align: center; margin-top: 1rem; }
 .pieces-tracker {
     display: inline-block; background: var(--panel); border: 1px solid var(--gold);
     color: var(--gold); border-radius: 20px; padding: 0.4rem 1.2rem; font-weight: 700;
+    font-size: 0.9rem;
+}
+
+/* ----- Candy Crush-style journey map ----- */
+.candy-map {
+    position: relative;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 20% 8%, rgba(255, 59, 59, 0.12), transparent 34%),
+        radial-gradient(circle at 82% 26%, rgba(255, 156, 46, 0.10), transparent 30%),
+        radial-gradient(circle at 15% 48%, rgba(165, 92, 255, 0.10), transparent 30%),
+        radial-gradient(circle at 85% 68%, rgba(63, 140, 255, 0.10), transparent 30%),
+        radial-gradient(circle at 25% 90%, rgba(62, 207, 110, 0.12), transparent 32%),
+        linear-gradient(180deg, #171522 0%, #131320 45%, #101522 100%);
+}
+#map-path-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#map-nodes { position: absolute; inset: 0; }
+
+.act-ribbon {
+    position: absolute; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(10, 10, 15, 0.85);
+    border: 1px solid; border-radius: 20px;
+    padding: 0.25rem 1.1rem;
+    font-size: 0.72rem; letter-spacing: 0.22em; font-weight: 800;
+    white-space: nowrap; pointer-events: none; z-index: 3;
+}
+
+.lvl-node {
+    position: absolute; transform: translate(-50%, -50%);
+    background: none; border: none; cursor: default;
+    text-align: center; z-index: 4; font-family: inherit;
+    width: 120px;
+}
+.lvl-circle {
+    width: 58px; height: 58px; margin: 0 auto;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.35rem; font-weight: 900; color: #fff;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.5), transparent 42%),
+                var(--act-color, var(--gold));
+    border: 3px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    transition: transform 0.15s;
+}
+.lvl-boss .lvl-circle { width: 72px; height: 72px; font-size: 1.6rem; border-color: var(--gold); }
+.lvl-current { cursor: pointer; }
+.lvl-current .lvl-circle { animation: pulse 1.8s infinite; }
+.lvl-current:hover .lvl-circle { transform: scale(1.1); }
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 5px 0 rgba(0,0,0,0.45), 0 0 14px rgba(212, 175, 55, 0.35); }
+    50% { box-shadow: 0 5px 0 rgba(0,0,0,0.45), 0 0 30px rgba(212, 175, 55, 0.75); }
+}
+.lvl-locked .lvl-circle {
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.15), transparent 42%), #3a3a4a;
+    border-color: rgba(255, 255, 255, 0.25); color: #a5a5b5;
+}
+.lvl-member { cursor: pointer; }
+.lvl-member .lvl-circle { border-color: var(--red); }
+.lvl-cleared .lvl-circle {
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.45), transparent 42%),
+                linear-gradient(135deg, var(--act-color), #1d5c33);
+    filter: saturate(0.8);
+}
+.lvl-avatar {
+    position: absolute; top: -34px; left: 50%; transform: translateX(-50%);
+    font-size: 1.9rem; z-index: 5;
+    animation: bounce 1.2s infinite ease-in-out;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+}
+@keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-7px); }
+}
+.lvl-stars { min-height: 1em; font-size: 0.85rem; color: var(--gold); letter-spacing: 0.1em; margin-top: 0.15rem; }
+.lvl-stars .star-dim { color: rgba(255, 255, 255, 0.18); }
+.lvl-label {
+    font-size: 0.72rem; font-weight: 700; color: var(--text);
+    text-shadow: 0 2px 4px #000; line-height: 1.25; margin-top: 0.1rem;
+}
+.lvl-locked .lvl-label { color: var(--text-dim); }
+.lvl-boss-tag {
+    display: inline-block; margin-top: 0.2rem;
+    background: var(--red); color: #fff; font-size: 0.6rem; font-weight: 800;
+    letter-spacing: 0.12em; border-radius: 8px; padding: 0.12rem 0.5rem;
+}
+
+.gate-marker {
+    position: absolute; left: 50%; transform: translate(-50%, -50%);
+    z-index: 6; cursor: pointer; font-family: inherit;
+    background: rgba(10, 10, 15, 0.92);
+    border: 2px dashed var(--red); border-radius: 12px;
+    color: var(--text); font-weight: 800; font-size: 0.78rem;
+    letter-spacing: 0.14em; padding: 0.5rem 1rem;
+    display: flex; align-items: center; gap: 0.5rem;
+    box-shadow: 0 0 22px rgba(204, 0, 0, 0.35);
+    animation: gatePulse 2.2s infinite;
+}
+@keyframes gatePulse {
+    0%, 100% { box-shadow: 0 0 14px rgba(204, 0, 0, 0.25); }
+    50% { box-shadow: 0 0 30px rgba(204, 0, 0, 0.55); }
+}
+.gate-marker:hover { border-style: solid; }
+
+/* ----- GM Membership gate modal ----- */
+.gate-card { border-color: var(--red); }
+.gate-perks { list-style: none; margin: 0.6rem 0 0; }
+.gate-perks li { padding: 0.25rem 0; }
+.gate-buy { display: block; text-decoration: none; text-align: center; margin-bottom: 0.9rem; }
+.gate-code-row { display: flex; gap: 0.5rem; margin-bottom: 0.4rem; }
+.gate-code-row input {
+    flex: 1; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); padding: 0.55rem 0.8rem;
+    font-family: inherit; font-size: 0.88rem;
+}
+.gate-code-row input:focus { outline: none; border-color: var(--gold); }
+.gate-code-row .btn-ghost { margin-top: 0; }
+.gate-code-msg { color: var(--red); font-size: 0.82rem; min-height: 1.2em; margin-bottom: 0.5rem; }
+#gate-close { width: 100%; }
+
+/* ----- Daily quiz screen ----- */
+.daily-console { max-width: 720px; margin: 0 auto; }
+.daily-progress {
+    color: var(--gold); font-weight: 800; letter-spacing: 0.15em;
+    font-size: 0.8rem; text-transform: uppercase; margin-bottom: 0.8rem;
 }
 
 /* ---------------- BATTLE ---------------- */

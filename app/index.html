@@ -47,19 +47,39 @@
             </div>
         </section>
 
-        <!-- ============ WORLD MAP ============ -->
+        <!-- ============ WORLD MAP (Candy Crush-style journey) ============ -->
         <section id="screen-map" class="screen">
             <div class="map-header">
                 <h2>The Grim World</h2>
                 <p id="map-subtitle">March city by city toward the Mind Enslavement Plant.</p>
             </div>
+            <div class="map-toolbar">
+                <button id="btn-daily" class="daily-quiz-btn">📅 Daily Quiz — earn 🧠</button>
+                <div class="pieces-tracker">♟ <span id="pieces-count">0</span> / 16 pieces</div>
+            </div>
             <div id="daily-banner" class="daily-banner hidden">
                 <span>📜 <strong>Daily Mission:</strong> Move 1 city closer to the hidden power plant.
                 <em>Warning: abandoning your duty costs you Brain Cells.</em></span>
             </div>
-            <div id="map-acts"></div>
-            <div class="map-footer">
-                <div class="pieces-tracker">♟ Chess pieces recovered: <span id="pieces-count">0</span> / 16</div>
+            <div id="candy-map" class="candy-map">
+                <svg id="map-path-svg" preserveAspectRatio="none"></svg>
+                <div id="map-nodes"></div>
+            </div>
+        </section>
+
+        <!-- ============ DAILY QUIZ ============ -->
+        <section id="screen-daily" class="screen">
+            <div class="map-header">
+                <h2>📅 Daily Quiz</h2>
+                <p id="daily-subtitle">Answer today's reads to earn Brain Cells.</p>
+            </div>
+            <div class="battle-console daily-console">
+                <div id="daily-progress" class="daily-progress"></div>
+                <div id="daily-question-box">
+                    <div id="daily-question-text" class="question-text"></div>
+                    <div id="daily-question-options" class="question-options"></div>
+                </div>
+                <div id="daily-feedback" class="battle-narration"></div>
             </div>
         </section>
 
@@ -122,6 +142,33 @@
         </section>
 
     </main>
+
+    <!-- ============ GM MEMBERSHIP GATE ============ -->
+    <div id="gate-modal" class="modal hidden">
+        <div class="modal-card gate-card">
+            <div class="modal-icon">🔐</div>
+            <h3>The Grim Frontier</h3>
+            <div class="modal-body">
+                <p>You've conquered the <strong>16 Spaces</strong>, hero — but the road ahead belongs to
+                <strong>GM Members</strong> only.</p>
+                <p>Unlock <strong>GM Membership</strong> to access the Pre-Game, Mid-Play and Post-Play Chess
+                Match courses & quizzes — and continue your march to the Grim-master.</p>
+                <ul class="gate-perks">
+                    <li>♟ 14 more cities, 4 Generals & the Grim-master</li>
+                    <li>📚 Full GM course content in every battle</li>
+                    <li>🏆 Rank up: Rook → Super Grandmaster</li>
+                    <li>📅 Daily GM quizzes with bigger 🧠 rewards</li>
+                </ul>
+            </div>
+            <a href="../index.html#pricing" class="btn-primary gate-buy">👑 Get GM Membership</a>
+            <div class="gate-code-row">
+                <input id="gate-code" type="text" placeholder="Already a member? Enter access code" autocomplete="off">
+                <button id="gate-code-btn" class="btn-ghost">Unlock</button>
+            </div>
+            <div id="gate-code-msg" class="gate-code-msg"></div>
+            <button id="gate-close" class="btn-ghost">Not yet — back to the map</button>
+        </div>
+    </div>
 
     <!-- ============ RESULT MODAL ============ -->
     <div id="modal" class="modal hidden">
