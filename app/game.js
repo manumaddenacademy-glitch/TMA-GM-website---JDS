@@ -72,6 +72,43 @@ const CAMPAIGN = [
 const STAGES = CAMPAIGN.flatMap((act, ai) =>
     act.stages.map((s, si) => ({ ...s, zone: act.zone, act: act.act, actIndex: ai, stageInAct: si })));
 
+// ---------------- JOURNEY MAP MODEL (per the original doc) ----------------
+// The doc: "# of cities = # of lessons x 2" — a travel-city sits between every
+// lesson-city, and the daily mission ("move 1 city closer per right answer,
+// 1 further per wrong") carries the hero across each travel-city toward the
+// HIDDEN ("undisclosed") Mind Enslavement Plant, shown via a GPS progress bar.
+//
+// DISPLAY_NODES (bottom -> top): lesson0, travel(0->1), lesson1, travel(1->2), ... lessonLast(=Plant)
+// Even display index d = lesson node (stage d/2); odd d = travel node (approaching stage (d+1)/2).
+const TRAVEL_NAMES = {
+    spaces16:   ["Fogged Backroads", "The Broken Overpass", "Chalkdust Flats"],
+    pregame:    ["The War-Map Bridge", "Braziers Pass", "Scouts' Crossing"],
+    midplay:    ["The Shifting Causeway", "Harbor of Echoes", "The Living Tunnels"],
+    postplay:   ["Windhowl Ridge", "The Replay Ravine", "Vault Approach"],
+    grimmaster: ["The Humming Approach", "Gate of Stolen Minds"]
+};
+const DISPLAY_NODES = [];
+(function buildDisplayNodes() {
+    const travelCount = {};
+    STAGES.forEach((stage, si) => {
+        DISPLAY_NODES.push({ kind: "lesson", stage: si, actIndex: stage.actIndex, zone: stage.zone });
+        if (si < STAGES.length - 1) {
+            const next = STAGES[si + 1];
+            const pool = TRAVEL_NAMES[next.zone] || ["The Long Road"];
+            const n = (travelCount[next.zone] = (travelCount[next.zone] || 0));
+            travelCount[next.zone]++;
+            DISPLAY_NODES.push({ kind: "travel", toStage: si + 1, actIndex: next.actIndex,
+                                 zone: next.zone, city: pool[n % pool.length] });
+        }
+    });
+})();
+const LAST_D = DISPLAY_NODES.length - 1;          // display index of the hidden Plant
+function currentD() {
+    if (S.stage >= STAGES.length) return DISPLAY_NODES.length; // whole world freed
+    return S.atLesson ? S.stage * 2 : S.stage * 2 - 1;
+}
+function stageOfLessonNode(d) { return d / 2; }
+
 // ---------------- ARMORY ----------------
 const SHOP_ITEMS = [
     // Weapons — one equipped at a time, adds attack damage
@@ -111,7 +148,8 @@ let timerHandle = null;
 function defaultSave() {
     return {
         started: false,
-        stage: 0,               // index into STAGES = current city
+        stage: 0,               // index into STAGES = current lesson-city to complete
+        atLesson: true,         // true = standing in the lesson-city; false = on the travel-city before it
         rank: 0,
         coins: 0,
         xp: 0,
@@ -152,7 +190,8 @@ function touchDaily() {
         // Missed a day: lose Brain Cells and get pushed back a city
         const penalty = Math.min(S.coins, 25);
         S.coins -= penalty;
-        if (S.stage > 0 && STAGES[S.stage - 1].actIndex === STAGES[S.stage].actIndex) S.stage -= 1;
+        // Fear of loss: missing a day teleports the hero back 1 city (onto the travel-road)
+        if (S.stage < STAGES.length) S.atLesson = false;
         S.streak = 1;
         setTimeout(() => showModal("👻", "The Grim Minions found you…",
             `<p>You abandoned your daily mission. The minions dragged you <strong>1 city back</strong> and stole
@@ -246,88 +285,120 @@ const NODE_GAP = 118;           // vertical px between levels
 const MAP_PAD = 90;             // top/bottom padding px
 const ACT_COLORS = ["#3ecf6e", "#3f8cff", "#a55cff", "#ff9c2e", "#ff3b3b"];
 
-function nodeXY(i) {
-    // Serpentine: x sways left/right as the path climbs
-    const x = 50 + 32 * Math.sin(i * 1.05 + 0.6);            // percent
-    const y = MAP_PAD + (STAGES.length - 1 - i) * NODE_GAP;  // px from top
+function nodeXY(d) {
+    // Serpentine: x sways left/right as the path climbs; d = display-node index
+    const x = 50 + 30 * Math.sin(d * 0.9 + 0.6);            // percent
+    const y = MAP_PAD + (LAST_D - d) * NODE_GAP;            // px from top (bottom = start)
     return { x, y };
 }
+
+// A display node is behind a GM paywall if its act is past Act I and the hero isn't a member
+function displayNodeLocked(nd) { return nd.actIndex >= 1 && !S.gmMember; }
 
 function renderMap() {
     const mapEl = document.getElementById("candy-map");
     const nodesEl = document.getElementById("map-nodes");
     const svg = document.getElementById("map-path-svg");
     nodesEl.innerHTML = "";
-    const H = MAP_PAD * 2 + (STAGES.length - 1) * NODE_GAP;
+    const H = MAP_PAD * 2 + LAST_D * NODE_GAP;
     mapEl.style.height = H + "px";
     svg.setAttribute("viewBox", `0 0 100 ${H}`);
+    const cur = currentD();
+    const curAct = DISPLAY_NODES[Math.min(cur, LAST_D)].actIndex;
 
-    // Dashed candy path connecting the levels
-    const pts = STAGES.map((_, i) => nodeXY(i));
+    // Dashed candy path connecting every city
+    const pts = DISPLAY_NODES.map((_, d) => nodeXY(d));
     svg.innerHTML = `
         <polyline points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"
-            fill="none" stroke="rgba(212,175,55,0.35)" stroke-width="7"
+            fill="none" stroke="rgba(212,175,55,0.30)" stroke-width="7"
             stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
         <polyline points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"
-            fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-dasharray="1 9"
+            fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2.5" stroke-dasharray="1 9"
             stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
 
-    // Act band labels along the path
+    // Act band labels (anchored on each act's General lesson node)
     CAMPAIGN.forEach((act, ai) => {
-        const firstIdx = CAMPAIGN.slice(0, ai).reduce((n, a) => n + a.stages.length, 0);
-        const lastIdx = firstIdx + act.stages.length - 1;
-        // The GM gate banner sits exactly at Act I's upper boundary — it replaces this ribbon
-        if (!S.gmMember && lastIdx === GM_GATE_STAGE - 1) return;
+        if (ai === CAMPAIGN.length - 1) return; // final act label is the Plant itself
+        const generalStage = STAGES.findIndex(s => s.actIndex === ai && s.type !== "minion");
+        const d = generalStage * 2;
+        if (!S.gmMember && ai === 0) return; // the gate banner replaces Act I's top ribbon
         const label = document.createElement("div");
         label.className = "act-ribbon";
-        label.style.top = (nodeXY(lastIdx).y - NODE_GAP * 0.62) + "px";
+        label.style.top = (nodeXY(d).y - NODE_GAP * 0.6) + "px";
         label.style.borderColor = ACT_COLORS[ai];
         label.style.color = ACT_COLORS[ai];
         label.textContent = act.act;
         nodesEl.appendChild(label);
     });
 
-    // GM Membership gate marker between Act I and Act II
+    // GM Membership gate marker at the frontier (first travel-city into Act II)
     if (!S.gmMember) {
-        const gy = (nodeXY(GM_GATE_STAGE - 1).y + nodeXY(GM_GATE_STAGE).y) / 2;
+        const frontierD = GM_GATE_STAGE * 2 - 1; // travel node approaching Act II's first lesson
         const gate = document.createElement("button");
         gate.className = "gate-marker";
-        gate.style.top = gy + "px";
+        gate.style.top = nodeXY(frontierD).y + "px";
         gate.innerHTML = `🔐 <span>GM MEMBERS ONLY BEYOND THIS POINT</span>`;
         gate.addEventListener("click", showGate);
         nodesEl.appendChild(gate);
     }
 
-    // Level nodes
-    STAGES.forEach((stg, i) => {
-        const { x, y } = nodeXY(i);
-        const cleared = i < S.stage;
-        const current = i === S.stage;
-        const memberLocked = stageLockedByMembership(i);
+    DISPLAY_NODES.forEach((nd, d) => {
+        const { x, y } = nodeXY(d);
+        const isLesson = nd.kind === "lesson";
+        const stg = isLesson ? STAGES[nd.stage] : null;
+        const isPlant = d === LAST_D;
+        const cleared = d < cur;
+        const current = d === cur;
+        const locked = displayNodeLocked(nd);
+        // Hidden destination: reveal the current & next act; mist the acts beyond, and
+        // keep the Plant "???" until the hero is nearly upon it ("1 undisclosed city").
+        const fogged = !cleared && !current && nd.actIndex > curAct + 1 && !isPlant;
+        const plantHidden = isPlant && cur < LAST_D - 1;
+
         const node = document.createElement("button");
         node.className = "lvl-node"
             + (cleared ? " lvl-cleared" : current ? " lvl-current" : " lvl-locked")
-            + (stg.type !== "minion" ? " lvl-boss" : "")
-            + (memberLocked ? " lvl-member" : "");
+            + (isLesson && stg.type !== "minion" ? " lvl-boss" : "")
+            + (!isLesson ? " lvl-travel" : "")
+            + (locked ? " lvl-member" : "")
+            + (fogged ? " lvl-fog" : "");
         node.style.left = x + "%";
         node.style.top = y + "px";
-        node.style.setProperty("--act-color", ACT_COLORS[stg.actIndex]);
+        node.style.setProperty("--act-color", ACT_COLORS[nd.actIndex]);
 
-        const stars = S.stars[i] || 0;
+        const stars = isLesson ? (S.stars[nd.stage] || 0) : 0;
+        let face, label, subtag = "";
+        if (fogged || plantHidden) {
+            face = "❓"; label = "??? undisclosed city";
+        } else if (locked && !cleared) {
+            face = "🔒"; label = isLesson ? stg.city : nd.city;
+        } else if (isPlant) {
+            face = cleared ? "🌟" : "🏭"; label = "The Mind Enslavement Plant";
+            if (!cleared) subtag = `<div class="lvl-boss-tag">FINAL BOSS · ⏱${stg.timer}s</div>`;
+        } else if (isLesson) {
+            face = cleared ? stg.enemy.sprite : "🏙️";
+            label = stg.city;
+            if (stg.type !== "minion" && !cleared)
+                subtag = `<div class="lvl-boss-tag">GENERAL · ⏱${stg.timer}s</div>`;
+        } else {
+            face = cleared ? "👣" : "🧭";
+            label = nd.city;
+            if (current && !S.atLesson) subtag = `<div class="lvl-travel-tag">DAILY MISSION</div>`;
+        }
+
         node.innerHTML = `
             ${current ? `<div class="lvl-avatar">🐺</div>` : ""}
-            <div class="lvl-circle">${memberLocked && !cleared ? "🔒" : cleared ? stg.enemy.sprite : (i + 1)}</div>
-            <div class="lvl-stars">${cleared ? "★".repeat(stars) + "<span class='star-dim'>" + "★".repeat(3 - stars) + "</span>" : ""}</div>
-            <div class="lvl-label">${stg.city}</div>
-            ${stg.type !== "minion" && !cleared ? `<div class="lvl-boss-tag">${stg.type === "grimmaster" ? "FINAL BOSS" : "GENERAL"} · ⏱${stg.timer}s</div>` : ""}`;
+            <div class="lvl-circle">${face}</div>
+            <div class="lvl-stars">${cleared && isLesson ? "★".repeat(stars) + "<span class='star-dim'>" + "★".repeat(3 - stars) + "</span>" : ""}</div>
+            <div class="lvl-label">${label}</div>
+            ${subtag}`;
 
         if (current) {
-            node.addEventListener("click", () => {
-                if (memberLocked) showGate();
-                else startBattle(i);
-            });
-            node.title = memberLocked ? "GM Membership required" : "Your current city — fight!";
-        } else if (memberLocked && !cleared) {
+            node.addEventListener("click", () => onCurrentNodeClick());
+            node.title = locked ? "GM Membership required"
+                : S.atLesson ? "Your lesson-city — study & battle!"
+                : "Daily mission — travel to the next city";
+        } else if (locked && !cleared && !fogged) {
             node.addEventListener("click", showGate);
         } else {
             node.disabled = true;
@@ -335,25 +406,44 @@ function renderMap() {
         nodesEl.appendChild(node);
     });
 
+    // GPS panel
+    const citiesLeft = Math.max(0, LAST_D - cur);
+    document.getElementById("gps-count").textContent = citiesLeft === 0 ? "ARRIVED" : `${citiesLeft} cities`;
+    const pct = LAST_D ? Math.min(100, cur / LAST_D * 100) : 0;
+    document.getElementById("gps-fill").style.width = pct + "%";
+    document.getElementById("gps-you").style.left = `calc(${pct}% - 8px)`;
+
     document.getElementById("pieces-count").textContent = S.pieces;
     document.getElementById("map-subtitle").textContent = S.stage >= STAGES.length
         ? "The Grim World is free. The light of freedom shines on every city you liberated."
-        : stageLockedByMembership(S.stage)
-        ? `You stand at the Grim Frontier — GM Membership unlocks the road ahead.`
-        : `Current position: ${STAGES[S.stage].city} — ${STAGES.length - S.stage} cities from the Plant.`;
-    document.getElementById("daily-banner").classList.toggle("hidden", S.stage >= STAGES.length);
+        : displayNodeLocked(DISPLAY_NODES[cur] || {})
+        ? "You stand at the Grim Frontier — GM Membership unlocks the road ahead."
+        : S.atLesson
+        ? `You've reached ${STAGES[S.stage].city}. Complete the lesson to defeat the enemy.`
+        : `On the road to ${STAGES[S.stage].city}. Fulfill your daily mission to move 1 city closer.`;
+    document.getElementById("daily-banner").classList.toggle("hidden", S.stage >= STAGES.length || S.atLesson);
 
-    // Daily quiz button state
+    // Daily mission button
     const dbtn = document.getElementById("btn-daily");
     const doneToday = S.lastDailyQuiz === new Date().toDateString();
-    dbtn.disabled = doneToday;
-    dbtn.textContent = doneToday ? "✅ Daily Quiz done — back tomorrow" : "📅 Daily Quiz — earn 🧠";
+    dbtn.disabled = doneToday || S.stage >= STAGES.length;
+    dbtn.textContent = doneToday ? "✅ Daily mission done — back tomorrow"
+        : S.atLesson ? "📅 Daily Quiz — earn 🧠" : "🧭 Daily Mission — move 1 city closer";
 
     // Scroll so the hero's current node is in view
     requestAnimationFrame(() => {
-        const cur = nodesEl.querySelector(".lvl-current") || nodesEl.querySelector(".lvl-node");
-        if (cur) cur.scrollIntoView({ block: "center", behavior: "auto" });
+        const curEl = nodesEl.querySelector(".lvl-current") || nodesEl.querySelector(".lvl-node");
+        if (curEl) curEl.scrollIntoView({ block: "center", behavior: "auto" });
     });
+}
+
+// Clicking the hero's current city: a lesson-city runs the lesson+battle;
+// a travel-city runs the daily mission (move 1 city closer).
+function onCurrentNodeClick() {
+    if (S.stage >= STAGES.length) return;
+    if (displayNodeLocked(DISPLAY_NODES[currentD()] || {})) { showGate(); return; }
+    if (S.atLesson) startBattle(S.stage);
+    else startDailyMission();
 }
 
 // ---------------- GM MEMBERSHIP GATE ----------------
@@ -381,29 +471,73 @@ document.getElementById("gate-code-btn").addEventListener("click", () => {
     }
 });
 
-// ---------------- DAILY QUIZ ----------------
+// ---------------- DAILY MISSION / DAILY QUIZ ----------------
+// The doc's Daily Objective #1: "move 1 city closer per right answer, 1 further
+// per wrong." When the hero is on a travel-city (S.atLesson === false), the daily
+// mission is TRAVEL: net-positive reads carry them into the next lesson-city; a
+// bad day jails them (lost Brain Cells). When already in a lesson-city, the daily
+// button is a practice quiz (Brain Cells only).
 const DAILY_QUESTIONS = 3;
 const DAILY_REWARD_PER_CORRECT = 15;
-let D = null; // daily quiz state
+let D = null; // daily state
 
-function startDailyQuiz() {
-    if (S.lastDailyQuiz === new Date().toDateString()) return;
-    // Pool comes from zones the hero has unlocked (members get everything they've reached)
+function dailyPool() {
     const maxAct = Math.min(STAGES[Math.min(S.stage, STAGES.length - 1)].actIndex, S.gmMember ? CAMPAIGN.length - 1 : 0);
     const pool = [];
     CAMPAIGN.forEach((act, ai) => {
-        if (ai <= maxAct && act.zone !== "grimmaster") pool.push(...QUESTION_BANK[act.zone]);
-        else if (ai <= maxAct && act.zone === "grimmaster") pool.push(...QUESTION_BANK.grimmaster);
+        if (ai <= maxAct) pool.push(...QUESTION_BANK[act.zone]);
     });
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    D = { qs: shuffled.slice(0, DAILY_QUESTIONS), i: 0, correct: 0, earned: 0 };
+    return [...pool].sort(() => Math.random() - 0.5).slice(0, DAILY_QUESTIONS);
+}
+
+// Dispatcher used by the map's Daily button
+function startDailyDispatch() {
+    if (S.lastDailyQuiz === new Date().toDateString() || S.stage >= STAGES.length) return;
+    if (S.atLesson) startDailyQuiz();
+    else startDailyMission();
+}
+
+// Practice quiz (hero already stands in the lesson-city)
+function startDailyQuiz() {
+    if (S.lastDailyQuiz === new Date().toDateString()) return;
+    D = { mode: "practice", qs: dailyPool(), i: 0, correct: 0, earned: 0 };
+    document.getElementById("daily-subtitle").textContent = "Answer today's reads to earn Brain Cells.";
+    show("daily");
+    renderDailyQuestion();
+}
+
+// Travel mission (the doc's "move 1 city closer") with the decision prompt + coin-loss warning
+function startDailyMission() {
+    if (S.lastDailyQuiz === new Date().toDateString()) return;
+    const target = STAGES[S.stage].city;
+    const willing = confirm(
+        `DAILY MISSION\n\nMove 1 city closer to the hidden power plant — on toward ${target}.\n\n` +
+        `Answer the guide's reads: each correct read carries you forward, each wrong read lets the minions drag you back.\n\n` +
+        `⚠️ Decline your duty and the Grim World steals your Brain Cells.\n\n` +
+        `OK = fulfill your mission   ·   Cancel = decline`);
+    if (!willing) {
+        const penalty = Math.min(S.coins, 20);
+        S.coins -= penalty;
+        S.lastDailyQuiz = new Date().toDateString();
+        SFX.wrong();
+        save();
+        showModal("👻", "Duty abandoned",
+            `<p>You turned from your mission. The minions slipped in and stole <strong>${penalty} 🧠 Brain Cells</strong>.</p>
+             <p><em>"The fear of loss is real here, hero. Return tomorrow and march." — Manu</em></p>`,
+            "Back to the map", () => { renderMap(); show("map"); });
+        return;
+    }
+    D = { mode: "travel", qs: dailyPool(), i: 0, correct: 0, earned: 0, steps: 0 };
+    document.getElementById("daily-subtitle").textContent = `Move 1 city closer to ${target} — every correct read is a step forward.`;
     show("daily");
     renderDailyQuestion();
 }
 
 function renderDailyQuestion() {
     const q = D.qs[D.i];
-    document.getElementById("daily-progress").textContent = `Question ${D.i + 1} of ${D.qs.length}`;
+    document.getElementById("daily-progress").textContent =
+        (D.mode === "travel" ? "🧭 Travel read " : "Question ") + `${D.i + 1} of ${D.qs.length}`
+        + (D.mode === "travel" ? `  ·  cities gained: ${D.steps >= 0 ? "+" : ""}${D.steps}` : "");
     document.getElementById("daily-feedback").innerHTML = "";
     document.getElementById("daily-question-text").textContent = q.q;
     const opts = document.getElementById("daily-question-options");
@@ -428,31 +562,61 @@ function answerDaily(choice, btnEl) {
         else if (b === btnEl && !correct) b.classList.add("reveal-wrong");
     });
     if (correct) {
-        SFX.correct();
-        SFX.coin();
+        SFX.correct(); SFX.coin();
         D.correct++;
         D.earned += DAILY_REWARD_PER_CORRECT;
+        if (D.mode === "travel") D.steps++;
         document.getElementById("daily-feedback").innerHTML =
-            `💥 <strong>Correct!</strong> +${DAILY_REWARD_PER_CORRECT} 🧠 <div class="lore">“${q.lore}”</div>`;
+            (D.mode === "travel" ? `🧭 <strong>1 city closer!</strong> ` : `💥 <strong>Correct!</strong> `) +
+            `+${DAILY_REWARD_PER_CORRECT} 🧠 <div class="lore">“${q.lore}”</div>`;
     } else {
+        SFX.wrong();
+        if (D.mode === "travel") D.steps--;
         document.getElementById("daily-feedback").innerHTML =
-            `❌ <strong>Wrong read.</strong> <div class="lore">The truth: “${q.options[q.answer]}”</div>`;
+            (D.mode === "travel" ? `⛓️ <strong>The minions drag you back a city!</strong> ` : `❌ <strong>Wrong read.</strong> `) +
+            `<div class="lore">The truth: “${q.options[q.answer]}”</div>`;
     }
     setTimeout(() => {
         D.i++;
         if (D.i < D.qs.length) return renderDailyQuestion();
-        // Finished: streak bonus for perfect day
+        S.lastDailyQuiz = new Date().toDateString();
+        if (D.mode === "travel") return finishTravelMission();
+        // Practice mode: Brain Cells only
         const perfect = D.correct === D.qs.length;
         const bonus = perfect ? 15 : 0;
-        S.coins += D.earned + bonus;  // daily quiz pays Brain Cells only — XP comes from completing lessons
-        S.lastDailyQuiz = new Date().toDateString();
+        S.coins += D.earned + bonus;
         save();
         showModal(perfect ? "🌟" : "📅", "Daily Quiz complete!",
             `<p>You answered <strong>${D.correct}/${D.qs.length}</strong> correctly.</p>
              <p>🧠 +${D.earned + bonus} Brain Cells${perfect ? " (perfect-day bonus +15!)" : ""}</p>
              <p><em>"Return tomorrow, hero. Daily reps forge Grandmasters." — Manu</em></p>`,
             "Back to the map", () => { D = null; renderMap(); show("map"); });
-    }, 1900);
+    }, 1700);
+}
+
+function finishTravelMission() {
+    const arrived = D.steps >= 1;             // net-positive reads = reached the next city
+    const target = STAGES[S.stage].city;
+    S.coins += D.earned;                       // keep Brain Cells earned en route
+    if (arrived) {
+        S.atLesson = true;                     // crossed the travel-city into the lesson-city
+        SFX.win();
+        save();
+        showModal("🛰️", "1 city closer!",
+            `<p>Manu's cloak of invincibility carried you into <strong>${target}</strong> — ${D.steps} net ${D.steps === 1 ? "city" : "cities"} closer to the hidden plant.</p>
+             <p>🧠 +${D.earned} Brain Cells earned on the road.</p>
+             <p><em>"Quickly — my cloak protects us only in bursts. Study today's lesson before the minions find you."</em></p>`,
+            "Enter the city", () => { D = null; renderMap(); show("map"); });
+    } else {
+        const penalty = Math.min(S.coins, 10);
+        S.coins -= penalty;
+        SFX.lose();
+        save();
+        showModal("⛓️", "Still on the road",
+            `<p>The minions matched your steps — you didn't gain ground toward <strong>${target}</strong> today${penalty ? ` and lost <strong>${penalty} 🧠</strong>` : ""}.</p>
+             <p><em>"Sharpen your reads and try again tomorrow, hero." — Manu</em></p>`,
+            "Back to the map", () => { D = null; renderMap(); show("map"); });
+    }
 }
 
 // ---------------- QUESTIONS ----------------
@@ -894,7 +1058,10 @@ function winBattle() {
     const lessonXp = stg.type === "minion" ? 60 : stg.type === "general" ? 200 : 1200;
     S.coins += B.coinsEarned + bonus;
     S.xp += lessonXp;
+    // Lesson-city cleared -> advance to the next lesson, standing on the travel-city
+    // before it (S.atLesson=false) so the next daily mission carries the hero across.
     S.stage = Math.min(B.stageIndex + 1, STAGES.length);
+    S.atLesson = false;
     if (isBoss) S.pieces = Math.min(16, S.pieces + (isFinal ? 4 : 3));
 
     // Stars for the journey map: 100% = 3★, 80%+ = 2★, else 1★
@@ -949,10 +1116,12 @@ function loseBattle() {
     // Doc rules: minion loss = dragged 1 city back (jail); boss loss = booted to start of the act
     let msg;
     if (stg.type === "minion") {
-        if (S.stage > 0 && STAGES[S.stage - 1].actIndex === stg.actIndex) S.stage -= 1;
+        // Knocked back onto the travel-road before this city — must re-travel (daily mission) to re-enter
+        S.atLesson = false;
         msg = `<p>The grim minions spotted you and hauled you to a jail <strong>1 city further</strong> from the power plant.</p>`;
     } else {
         S.stage = STAGES.findIndex(s => s.actIndex === stg.actIndex);
+        S.atLesson = true;
         msg = `<p>The ${stg.enemy.name} was too strong. You are booted back to the <strong>start of this act</strong>.</p>`;
     }
     S.coins += B.coinsEarned; // keep the Brain Cells you earned — but no XP: the lesson wasn't completed
@@ -1072,7 +1241,7 @@ document.getElementById("btn-reset").addEventListener("click", () => {
         location.reload();
     }
 });
-document.getElementById("btn-daily").addEventListener("click", startDailyQuiz);
+document.getElementById("btn-daily").addEventListener("click", startDailyDispatch);
 document.getElementById("hud-home").addEventListener("click", () => {
     if (B && !confirm("Flee the battle? The city remains unliberated.")) return;
     B = null;

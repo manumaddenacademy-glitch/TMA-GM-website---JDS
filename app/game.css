@@ -131,6 +131,29 @@ body {
     font-size: 0.9rem;
 }
 
+/* ----- GPS to the hidden power plant ----- */
+.gps-panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.7rem 1rem; margin-bottom: 0.9rem;
+}
+.gps-row { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+.gps-label { font-size: 0.82rem; color: var(--text-dim); }
+.gps-count { font-size: 0.85rem; font-weight: 800; color: var(--gold); white-space: nowrap; }
+.gps-track {
+    position: relative; height: 12px; border-radius: 8px;
+    background: #000; border: 1px solid var(--border); overflow: visible;
+}
+.gps-fill {
+    height: 100%; border-radius: 8px; width: 0%;
+    background: linear-gradient(90deg, #3ecf6e, var(--gold));
+    transition: width 0.6s ease;
+}
+.gps-you {
+    position: absolute; top: -7px; left: 0; font-size: 0.95rem;
+    transition: left 0.6s ease; filter: drop-shadow(0 2px 2px #000);
+}
+.gps-plant { position: absolute; top: -6px; right: -4px; font-size: 0.9rem; }
+
 /* ----- Candy Crush-style journey map ----- */
 .candy-map {
     position: relative;
@@ -216,6 +239,27 @@ body {
     background: var(--red); color: #fff; font-size: 0.6rem; font-weight: 800;
     letter-spacing: 0.12em; border-radius: 8px; padding: 0.12rem 0.5rem;
 }
+.lvl-travel-tag {
+    display: inline-block; margin-top: 0.2rem;
+    background: var(--gold); color: #111; font-size: 0.6rem; font-weight: 800;
+    letter-spacing: 0.12em; border-radius: 8px; padding: 0.12rem 0.5rem;
+}
+/* Travel-cities: smaller, road-marker circles between lesson-cities */
+.lvl-travel .lvl-circle {
+    width: 42px; height: 42px; font-size: 1.05rem;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.35), transparent 42%), #2a2a38;
+    border: 2px dashed rgba(255, 255, 255, 0.4);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+.lvl-travel.lvl-current .lvl-circle { border-color: var(--gold); border-style: solid; }
+.lvl-travel .lvl-label { color: var(--text-dim); font-weight: 600; font-style: italic; }
+/* Fogged, undisclosed cities ahead */
+.lvl-fog { opacity: 0.5; }
+.lvl-fog .lvl-circle {
+    background: radial-gradient(circle at 50% 40%, #33333f, #1a1a24);
+    border-color: rgba(255,255,255,0.15); color: #6a6a7a; filter: blur(0.4px);
+}
+.lvl-fog .lvl-label { color: #5a5a68; font-style: italic; }
 
 .gate-marker {
     position: absolute; left: 50%; transform: translate(-50%, -50%);

@@ -55,8 +55,19 @@
                 <h2>The Grim World</h2>
                 <p id="map-subtitle">March city by city toward the Mind Enslavement Plant.</p>
             </div>
+            <!-- GPS to the hidden power plant (per the doc: "a GPS/map … how close you are") -->
+            <div class="gps-panel">
+                <div class="gps-row">
+                    <span class="gps-label">🛰️ Distance to the hidden Mind Enslavement Plant</span>
+                    <span class="gps-count" id="gps-count">— cities</span>
+                </div>
+                <div class="gps-track"><div class="gps-fill" id="gps-fill"></div>
+                    <span class="gps-you" id="gps-you">🐺</span>
+                    <span class="gps-plant">🏭❓</span>
+                </div>
+            </div>
             <div class="map-toolbar">
-                <button id="btn-daily" class="daily-quiz-btn">📅 Daily Quiz — earn 🧠</button>
+                <button id="btn-daily" class="daily-quiz-btn">📅 Daily Mission</button>
                 <div class="pieces-tracker">♟ <span id="pieces-count">0</span> / 16 pieces</div>
             </div>
             <div id="daily-banner" class="daily-banner hidden">
