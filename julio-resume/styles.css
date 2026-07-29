@@ -52,6 +52,8 @@ body {
   flex-shrink: 0;
 }
 
+.photo-placeholder[hidden] { display: none; }
+
 .photo-placeholder {
   width: 104px;
   height: 104px;
@@ -222,8 +224,11 @@ section { margin-bottom: 18px; }
   @page { size: A4; margin: 10mm; }
   body { background: var(--paper); }
   .page { box-shadow: none; margin: 0; padding: 0; max-width: 100%; }
+  /* The headshot is hotlinked, so it cannot be embedded in the printed PDF.
+     Hide it for print until a local assets/photo.jpg is committed. */
+  .photo, .photo-placeholder { display: none !important; }
   .header {
-    grid-template-columns: auto 1fr auto !important;
+    grid-template-columns: 1fr auto !important;
     text-align: left !important;
     justify-items: stretch !important;
   }
