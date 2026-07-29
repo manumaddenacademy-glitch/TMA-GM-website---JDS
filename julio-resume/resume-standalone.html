@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Julio Domingo Salvador — Resume</title>
+<meta name="description" content="Julio Domingo Salvador — COO & Operations Leader | Executive Assistant to CEOs | AI-Enabled Workflow & Marketing Specialist">
+<style>
+:root {
+  --ink: #1c1c1c;
+  --muted: #5a5a5a;
+  --rule: #e2e2e2;
+  --accent: #1d5fae;
+  --accent-dark: #123c73;
+  --paper: #ffffff;
+  --panel: #f6f8fb;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Helvetica Neue", Arial, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #dfe4ea;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 960px;
+  margin: 24px auto;
+  background: var(--paper);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+  padding: 48px 52px;
+}
+
+/* Header */
+.header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 24px;
+  align-items: start;
+  padding-bottom: 20px;
+  border-bottom: 3px solid var(--accent);
+  margin-bottom: 28px;
+}
+
+.photo {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--panel);
+  border: 3px solid var(--accent);
+  flex-shrink: 0;
+}
+
+.photo-placeholder[hidden] { display: none; }
+
+.photo-placeholder {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 3px dashed #b7c3d6;
+  color: #8291a8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  text-align: center;
+  padding: 6px;
+}
+
+.identity h1 {
+  margin: 0 0 4px 0;
+  font-size: 30px;
+  letter-spacing: 0.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.identity .title {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.contact {
+  text-align: right;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.contact div { margin-bottom: 3px; }
+.contact a { color: var(--accent-dark); text-decoration: none; }
+
+/* Layout */
+.body-grid {
+  display: grid;
+  grid-template-columns: 2.05fr 1fr;
+  gap: 40px;
+}
+
+h2.section-title {
+  color: var(--accent);
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin: 0 0 10px 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+
+section { margin-bottom: 18px; }
+
+.summary p { margin: 0 0 7px 0; font-size: 12.8px; }
+.summary ul { margin: 0 0 7px 0; padding-left: 18px; }
+.summary ul li { font-size: 12.3px; margin-bottom: 3px; }
+
+.job { margin-bottom: 13px; }
+.job:last-child { margin-bottom: 0; }
+
+.job-title { font-size: 14.5px; font-weight: 700; margin: 0; }
+.job-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 1px 0 5px 0;
+}
+.job-meta .company { font-weight: 600; color: var(--ink); }
+.job-meta a { color: var(--accent-dark); text-decoration: none; }
+
+.job ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.job li {
+  font-size: 12.3px;
+  margin-bottom: 4px;
+}
+.job li:last-child { margin-bottom: 0; }
+
+.tag-new {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--accent-dark);
+  background: #e7f0fc;
+  border-radius: 3px;
+  padding: 2px 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+  text-transform: uppercase;
+}
+
+/* Right column */
+.side ul.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.side ul.plain li {
+  font-size: 12.8px;
+  margin-bottom: 9px;
+  padding-left: 14px;
+  position: relative;
+}
+.side ul.plain li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.cert { font-size: 12.5px; margin-bottom: 9px; }
+.cert .name { font-weight: 600; display: block; }
+.cert .issuer { color: var(--muted); }
+
+.edu-item { font-size: 12.5px; margin-bottom: 10px; }
+.edu-item .school { font-weight: 600; display: block; }
+.edu-item .meta { color: var(--muted); }
+
+.tools-group { margin-bottom: 10px; }
+.tools-group .label { font-size: 12px; font-weight: 700; display: block; margin-bottom: 2px; }
+.tools-group .items { font-size: 12.5px; color: var(--muted); }
+
+.project {
+  background: var(--panel);
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  margin-top: 4px;
+}
+.project .name { font-weight: 700; font-size: 13.5px; }
+.project .platform { color: var(--accent-dark); font-size: 12px; font-weight: 400; }
+.project p { font-size: 12.5px; margin: 0; }
+.project ul { margin: 6px 0 0 0; padding-left: 18px; }
+.project li { font-size: 12.2px; margin-bottom: 3px; }
+.project li:last-child { margin-bottom: 0; }
+.project a { color: var(--accent-dark); text-decoration: none; font-weight: 600; }
+
+.print-note {
+  display: none;
+}
+
+/* Responsive */
+@media (max-width: 760px) {
+  .page { margin: 0; padding: 28px 20px; box-shadow: none; }
+  .header {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+  }
+  .contact { text-align: center; }
+  .body-grid { grid-template-columns: 1fr; gap: 0; }
+  .side { border-top: 3px solid var(--accent); margin-top: 8px; padding-top: 20px; }
+}
+
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: var(--paper); }
+  .page { box-shadow: none; margin: 0; padding: 0; max-width: 100%; }
+  /* The headshot is hotlinked, so it cannot be embedded in the printed PDF.
+     Hide it for print until a local assets/photo.jpg is committed. */
+  .photo, .photo-placeholder { display: none !important; }
+  .header {
+    grid-template-columns: 1fr auto !important;
+    text-align: left !important;
+    justify-items: stretch !important;
+  }
+  .contact { text-align: right !important; }
+  .body-grid { grid-template-columns: 2.05fr 1fr !important; gap: 32px !important; }
+  .side { border-top: none !important; margin-top: 0 !important; padding-top: 0 !important; }
+  body { line-height: 1.34; }
+  section { margin-bottom: 14px; }
+  .job { margin-bottom: 10px; }
+  .job li { font-size: 11.9px; margin-bottom: 2.5px; }
+  .summary ul li { font-size: 11.9px; margin-bottom: 2.5px; }
+  .summary p { font-size: 12.3px; margin-bottom: 6px; }
+  .side ul.plain li { margin-bottom: 7px; }
+  .cert { margin-bottom: 7px; }
+  .project { padding: 10px 14px; }
+  .job-title, .job-meta { break-after: avoid; }
+}
+
+</style>
+</head>
+<body>
+  <div class="page">
+
+    <header class="header">
+      <!-- Once assets/photo.jpg is committed, swap this placeholder for:
+           <img class="photo" src="assets/photo.jpg" alt="Julio Domingo Salvador"> -->
+      <div class="photo-placeholder" id="photoSlot">PHOTO</div>
+
+      <div class="identity">
+        <h1>Julio Domingo Salvador</h1>
+        <p class="title">Chief Operating Officer &amp; Operations Leader | Executive Assistant to CEOs | AI-Enabled Workflow &amp; Marketing Specialist</p>
+      </div>
+
+      <div class="contact">
+        <div>Bacolod, Western Visayas, Philippines, 6100</div>
+        <div>+63 995 846 3772</div>
+        <div><a href="mailto:juliodomingosalvador@gmail.com">juliodomingosalvador@gmail.com</a></div>
+        <div><a href="https://www.linkedin.com/in/juliodomingosalvador/" target="_blank" rel="noopener">linkedin.com/in/juliodomingosalvador</a></div>
+      </div>
+    </header>
+
+    <div class="body-grid">
+      <div class="main">
+
+        <section class="summary">
+          <h2 class="section-title">Professional Summary</h2>
+          <p>MBA-trained Operations, Marketing, and Workflow leader with 5+ years enabling founders and leadership teams to scale through streamlined systems, disciplined execution, and hands-on technical delivery. Most recently served as Chief Operating Officer, directing operations, marketing, and technology for a growing education brand.</p>
+          <p>Proven success in:</p>
+          <ul>
+            <li>Running company-wide operations as COO — keeping projects, launches, and teams on schedule</li>
+            <li>Designing and shipping production websites and landing pages using AI-assisted development, without a dedicated dev team</li>
+            <li>Driving rapid revenue growth — scaled a client account from $70K to $1M in 7 months</li>
+            <li>Cutting project turnaround times by 25% and reducing reporting errors by 40%</li>
+            <li>Building scalable workflows across monday.com, Asana, Trello, Airtable, and Google Workspace</li>
+          </ul>
+          <p>Trained in operations management and Lean Six Sigma (CSSC), and guided by my Kolbe Index (7–7–2–4), I bring structure, problem-solving, and disciplined execution to fast-moving teams — equally comfortable running the business side or building the tools that run it.</p>
+        </section>
+
+        <section class="experience">
+          <h2 class="section-title">Experience</h2>
+
+          <div class="job">
+            <p class="job-title">Chief Operating Officer <span class="tag-new">Most Recent</span></p>
+            <p class="job-meta"><span class="company">The Madden Academy</span> · Remote · Nov 2025 – Present</p>
+            <ul>
+              <li>Serve as COO overseeing day-to-day operations, keeping cross-functional projects — course production, launches, and marketing — on schedule from planning through delivery</li>
+              <li>Own email marketing strategy and campaign execution supporting course launches and audience growth</li>
+              <li>Lead technology and automation initiatives, using AI-assisted development (Claude Code) to independently design, build, and deploy production-ready marketing websites and landing pages — removing the need for outside developers</li>
+              <li>Built and shipped a fully responsive, conversion-focused landing page for the company's flagship course series, deployed on Vercel</li>
+              <li>Authored SOPs and workflow documentation for core business processes to standardize execution and support scaling</li>
+            </ul>
+          </div>
+
+          <div class="job">
+            <p class="job-title">Founder &amp; Lead Developer</p>
+            <p class="job-meta"><span class="company">Forge Web Studio</span> · Remote · 2025 – Present · <a href="https://forgewebstudio.vercel.app/" target="_blank" rel="noopener">forgewebstudio.vercel.app</a></p>
+            <ul>
+              <li>Founded and operate a web studio delivering end-to-end digital packages — custom website design and build, hosting, database setup, AI agent integration, and client-facing interfaces</li>
+              <li>Own the full delivery lifecycle from client scoping and design through build, deployment, and ongoing hosting and maintenance</li>
+              <li>Ship production sites using AI-assisted development, delivering full-stack builds without a traditional engineering team</li>
+            </ul>
+          </div>
+
+          <div class="job">
+            <p class="job-title">Founder</p>
+            <p class="job-meta"><span class="company">Virtual Solutions VE</span> · Remote · 2025 – Present · <a href="https://virtualsolutionsve.vercel.app/" target="_blank" rel="noopener">virtualsolutionsve.vercel.app</a></p>
+            <ul>
+              <li>Founded and run a virtual services business, owning strategy, operations, client delivery, and the company's technology stack</li>
+              <li>Designed, built, and deployed the company platform end to end — website, hosting, database, AI agents, and user interfaces</li>
+              <li>Manage client acquisition and account relationships alongside day-to-day service delivery</li>
+            </ul>
+          </div>
+
+          <div class="job">
+            <p class="job-title">Assistant to the Director of Operations</p>
+            <p class="job-meta"><span class="company">Simply The Coolest, LLC</span> · Remote · Jun 2025 – Oct 2025</p>
+            <ul>
+              <li>Managed 20+ cross-departmental workflows daily, reducing escalations by 35% through process documentation and team training</li>
+              <li>Designed and deployed an automated reporting dashboard in Monday.com that consolidated real-time KPIs, enabling leadership to make data-driven decisions 3x faster</li>
+              <li>Streamlined approval processes across departments by implementing standardized SOPs and workflow templates, improving document turnaround time by 28%</li>
+              <li>Coordinated executive calendar and strategic initiatives, managing 50+ monthly meetings while maintaining 98% on-time delivery of priority deliverables</li>
+            </ul>
+          </div>
+
+          <div class="job">
+            <p class="job-title">Project Manager (Digital Marketing Agency)</p>
+            <p class="job-meta"><span class="company">Fusion Marketing</span> · Remote · Nov 2022 – Dec 2024</p>
+            <ul>
+              <li>Directed 25+ multi-channel marketing campaigns across 8 major client accounts, generating $2.1M in cumulative annual revenue with an average client ROI of 450%</li>
+              <li>Orchestrated account growth for a major client from $70K to $1M in 7 months by implementing dynamic pricing strategy, optimizing campaign spend, and improving conversion rates by 62%</li>
+              <li>Built automated workflow system in HubSpot and Monday.com that streamlined project intake and team collaboration, reducing campaign launch time by 25% and coordination errors by 40%</li>
+            </ul>
+          </div>
+
+          <div class="job">
+            <p class="job-title">Executive Assistant / Operations Manager</p>
+            <p class="job-meta"><span class="company">Iconic Vacation Rentals</span> · Remote · Sep 2019 – Nov 2022</p>
+            <ul>
+              <li>Provided C-level operational support for a 200+ property, $85M+ AUM rental portfolio, managing executive calendars, board meetings, and strategic initiatives with zero missed deadlines</li>
+              <li>Architected and deployed a Monday.com operational platform automating workflow management and guest communication, improving response time by 42% and guest satisfaction from 4.1 to 4.7/5.0</li>
+              <li>Optimized property management communication and reporting cadence, resulting in $120K annual savings and a 33% increase in booking efficiency</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="project">
+          <p class="name">Selected Work <span class="platform">— sites designed, built &amp; deployed end to end</span></p>
+          <ul>
+            <li><a href="https://forgewebstudio.vercel.app/" target="_blank" rel="noopener">forgewebstudio.vercel.app</a> — web studio site: services, packages, and client intake</li>
+            <li><a href="https://virtualsolutionsve.vercel.app/" target="_blank" rel="noopener">virtualsolutionsve.vercel.app</a> — virtual services platform with AI agents and user interfaces</li>
+            <li>The Madden Academy course landing page — responsive, conversion-focused, deployed on Vercel</li>
+          </ul>
+        </section>
+
+      </div>
+
+      <div class="side">
+
+        <section>
+          <h2 class="section-title">Core Competencies</h2>
+          <ul class="plain">
+            <li>Operations Leadership (COO-level)</li>
+            <li>Process Optimization &amp; SOP Development</li>
+            <li>Workflow Automation &amp; Multi-Tool Integration</li>
+            <li>AI-Assisted Web Development &amp; Deployment</li>
+            <li>Email Marketing &amp; Campaign Execution</li>
+            <li>Strategic Pricing &amp; Revenue Growth</li>
+            <li>Executive &amp; Leadership Support</li>
+            <li>Performance Metrics &amp; Data Accuracy</li>
+            <li>Cross-Functional Team Alignment</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="section-title">Certifications</h2>
+          <div class="cert"><span class="name">Digital Marketing</span><span class="issuer">HubSpot Academy — Sep 2025</span></div>
+          <div class="cert"><span class="name">Lean Six Sigma White Belt</span><span class="issuer">The Council for Six Sigma Certification (CSSC) — Sep 2025</span></div>
+          <div class="cert"><span class="name">Workflow Specialist Certificate</span><span class="issuer">Asana — Sep 2025</span></div>
+          <div class="cert"><span class="name">Artificial Intelligence Tools</span><span class="issuer">MindLuster — Aug 2025</span></div>
+          <div class="cert"><span class="name">Canva for Work</span><span class="issuer">Canva — Aug 2025</span></div>
+          <div class="cert"><span class="name">Operations Management Graduate MBA</span><span class="issuer">MindLuster — Aug 2025</span></div>
+          <div class="cert"><span class="name">Understanding Research Methods</span><span class="issuer">Coursera — May 2024</span></div>
+        </section>
+
+        <section>
+          <h2 class="section-title">Tools &amp; Systems</h2>
+          <div class="tools-group">
+            <span class="label">Project Management</span>
+            <span class="items">Asana, Trello, Airtable, Monday.com</span>
+          </div>
+          <div class="tools-group">
+            <span class="label">AI &amp; Web Development</span>
+            <span class="items">Claude Code, HTML/CSS/JS, Vercel deployment</span>
+          </div>
+          <div class="tools-group">
+            <span class="label">Collaboration &amp; Productivity</span>
+            <span class="items">Google Workspace (Expert), Slack</span>
+          </div>
+          <div class="tools-group">
+            <span class="label">Marketing</span>
+            <span class="items">Email marketing, HubSpot, Canva</span>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="section-title">Education</h2>
+          <div class="edu-item">
+            <span class="school">BSBA, Marketing &amp; General Management</span>
+            <span class="meta">Tañon College</span>
+          </div>
+          <div class="edu-item">
+            <span class="school">Business Administration &amp; Management (General)</span>
+            <span class="meta">UNO-R, Class of 2021</span>
+          </div>
+          <div class="edu-item">
+            <span class="school">High School Diploma</span>
+            <span class="meta">Colegio de Santo Tomas – Recoletos</span>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</body>
+</html>
