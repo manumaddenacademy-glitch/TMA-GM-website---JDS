@@ -31,6 +31,40 @@ body {
   padding: 48px 52px;
 }
 
+/* Download / print actions */
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 9px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--paper);
+  color: var(--accent-dark);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn:hover { background: var(--panel); }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
 /* Header */
 .header {
   display: grid;
@@ -224,6 +258,7 @@ section { margin-bottom: 18px; }
   @page { size: A4; margin: 10mm; }
   body { background: var(--paper); }
   .page { box-shadow: none; margin: 0; padding: 0; max-width: 100%; }
+  .actions { display: none !important; }
   /* The headshot is hotlinked, so it cannot be embedded in the printed PDF.
      Hide it for print until a local assets/photo.jpg is committed. */
   .photo, .photo-placeholder { display: none !important; }
