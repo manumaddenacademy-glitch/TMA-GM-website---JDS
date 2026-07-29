@@ -1,0 +1,9 @@
+{
+  "name": "julio-salvador-resume",
+  "version": "1.0.0",
+  "description": "Julio Domingo Salvador — personal resume site",
+  "scripts": {
+    "start": "python3 -m http.server 8000"
+  },
+  "license": "UNLICENSED"
+}
